@@ -6,6 +6,14 @@ Independent, single-page HTML simulations. Each simulation has its own public UR
 
 [Open the animation](https://stephenborish.github.io/simulations/dna-replication.html). Scroll to move through the animation and its accompanying explanations.
 
+## Transcribe and Translate a Gene
+
+[Open the activity](https://stephenborish.github.io/simulations/transcribe-and-translate.html). Choose a gene, then transcribe and translate it step by step. Courtesy of the Genetic Science Learning Center, University of Utah ([learn.genetics.utah.edu](https://learn.genetics.utah.edu/content/basics/transcribe/)), shared with permission. Its video clips stream from the Center's video host, so it needs an internet connection.
+
+```html
+<iframe src="https://stephenborish.github.io/simulations/transcribe-and-translate.html" title="Transcribe and Translate a Gene" width="100%" height="600" style="border: 0; display: block;" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
+```
+
 ## Generate a public link and iframe code
 
 Use **link-generator.html**, included alongside this README:
