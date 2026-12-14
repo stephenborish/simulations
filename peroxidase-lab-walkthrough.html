@@ -1,0 +1,710 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Peroxidase lab walkthrough</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&family=Inter+Tight:wght@700;800&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#111518;color:#eef1f3;font:16px/1.4 Inter,system-ui,sans-serif}
+#wrap{max-width:min(100vw,calc((100vh - 64px)*16/9));margin:0 auto}
+#view{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#F4F1EC}
+#stage{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0;--display:"Inter Tight",Inter,sans-serif;--sans:Inter,sans-serif;--mono:"JetBrains Mono",monospace}
+.scn{position:absolute;inset:0;visibility:hidden}.scn.on{visibility:visible}
+#bar{display:flex;align-items:center;gap:10px;padding:10px 12px;background:#1b2126}
+#bar button{background:#2c353c;color:#eef1f3;border:0;border-radius:8px;min-width:44px;height:40px;font:600 15px Inter,sans-serif;cursor:pointer;padding:0 12px}
+#bar button:hover{background:#3a454e}
+#seek{flex:1;accent-color:#25b0a8;min-width:0}
+#time{font-variant-numeric:tabular-nums;white-space:nowrap;font-size:14px;color:#b8c2c9}
+#chap{font-size:14px;color:#9fd8d3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:30%}
+#stage { --ground:#F4F1EC; --main:#5B2A86; --second:#1D1A22; --accent:#9A4E14; color:var(--second); font-family:var(--sans, system-ui, sans-serif);
+  --wall:color-mix(in srgb, var(--ground) 93%, var(--main)); --grout:color-mix(in srgb, var(--ground) 82%, var(--main));
+  --benchtop:color-mix(in srgb, var(--second) 68%, var(--main)); --bench:color-mix(in srgb, var(--second) 84%, var(--main));
+  --shade:color-mix(in srgb, var(--second) 22%, transparent); --glass:color-mix(in srgb, var(--ground) 60%, transparent); --liq:color-mix(in srgb, var(--main) 6%, var(--ground));
+  --device:color-mix(in srgb, var(--second) 80%, var(--main)); --face:color-mix(in srgb, var(--second) 62%, var(--main)); --screen:color-mix(in srgb, var(--main) 10%, var(--ground));
+  --soft:color-mix(in srgb, var(--main) 11%, var(--ground)); --ice:color-mix(in srgb, var(--main) 7%, var(--ground)); --water:color-mix(in srgb, var(--main) 24%, var(--ground)); --metal:color-mix(in srgb, var(--second) 35%, var(--ground)) }
+.ground { position:absolute; inset:0; background:var(--ground) }
+.words { position:absolute; margin:0; display:flex; flex-direction:column; gap:18px } .words > * { margin:0 }
+.line { font-family:var(--display, var(--sans, system-ui, sans-serif)); font-size:76px; line-height:1.05; font-weight:800; letter-spacing:-0.02em } .sub { font-size:40px }
+.art { position:absolute; inset:0; width:100%; height:100%; overflow:visible }
+.card { position:absolute; left:80px; top:90px; width:720px; box-sizing:border-box; padding:38px 44px 42px; background:color-mix(in srgb, var(--ground) 96%, transparent); border-radius:20px; box-shadow:0 4px 0 var(--shade) }
+.card .words { position:static }
+.kick { font-size:36px; font-weight:700; color:var(--main) }
+.steps { display:flex; flex-direction:column; gap:8px; margin-top:10px }
+.st { display:flex; gap:18px; align-items:flex-start; font-size:38px; line-height:1.28; padding:8px 12px; border-radius:12px; margin:0 }
+.st b { flex:none; width:42px; height:42px; border-radius:50%; background:var(--main); color:var(--ground); font-size:23px; display:flex; align-items:center; justify-content:center }
+.st.now { background:var(--soft) }
+.lab { position:absolute; font-size:36px; font-weight:700; line-height:1.1; transform:translateX(-50%); text-align:center }
+.mono { font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums }
+.pill { position:absolute; margin:0; transform:translate(-50%,-50%); width:max-content; max-width:1000px; padding:14px 32px; border-radius:44px; color:#FBFBF8; font-size:44px; font-weight:700; line-height:1.2; background:var(--main) }
+.pill.warn { background:#B3361C }
+.cam { position:absolute; inset:0 }
+.ov { position:absolute; inset:0 }
+.read { position:absolute; margin:0; text-align:center; color:#1c2618; font-weight:700; line-height:1.15; font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums }
+.btnlab { position:absolute; margin:0; text-align:center; color:#FBFBF8; font-weight:700; line-height:1; transform:translate(-50%,-50%); white-space:nowrap }
+.abscard { position:absolute; margin:0; width:400px; box-sizing:border-box; padding:20px 26px 22px; border-radius:22px; background:#FFFFFF; border:3px solid #9FB0BF; box-shadow:0 5px 0 var(--shade); text-align:center }
+.abslab { margin:0; font-size:30px; font-weight:600; color:#55606B }
+.absnum { margin:6px 0; font-size:96px; line-height:1; font-weight:800; color:#1D5FA8; font-family:var(--mono, ui-monospace, monospace); font-variant-numeric:tabular-nums }
+.ring { position:absolute; width:120px; height:120px; margin:0; border-radius:50%; border:8px solid #E8590C; box-sizing:border-box; transform:translate(-50%,-50%) }
+.axl { position:absolute; margin:0; font-size:32px; font-weight:700; color:#3A4450 }
+.step { position:absolute; left:64px; top:48px; margin:0; padding:14px 28px; border-radius:16px; background:color-mix(in srgb, #FBFBF8 90%, transparent); color:#1E2833; font-size:42px; font-weight:700 }
+.capband { position:absolute; left:0; right:0; bottom:0; height:120px; padding:0 60px; box-sizing:border-box; display:flex; align-items:center; justify-content:center }
+.cap { margin:0; max-width:1800px; text-align:center; color:#F6F7F4; font-size:60px; font-weight:700; line-height:1.1; white-space:nowrap; font-family:var(--display, var(--sans, system-ui, sans-serif)) }
+.digits { position:absolute; margin:0; text-align:center; font-family:var(--mono, ui-monospace, monospace); font-weight:700; font-variant-numeric:tabular-nums }
+.endcard { position:absolute; left:100px; top:90px; width:1060px; box-sizing:border-box; padding:56px 64px; border-radius:28px; background:color-mix(in srgb, #1E2833 92%, transparent); color:#F6F7F4 }
+.endcard h2 { margin:0 0 28px; font-size:84px; line-height:1.05; font-family:var(--display, var(--sans, system-ui, sans-serif)) }
+.endcard p { margin:0; font-size:48px; line-height:1.3; padding:10px 0 }
+.tcard { position:absolute; margin:0; box-sizing:border-box; padding:22px 26px 24px; border-radius:24px; background:#FFFFFF; border:3px solid #C9D3DB; box-shadow:0 6px 0 var(--shade); text-align:center }
+.tlab { margin:6px 0; font-size:27px; font-weight:700; color:#55606B }
+.tok { margin:10px 0 4px; display:inline-block; padding:8px 22px; border-radius:30px; background:#1F7A3E; color:#FFFFFF; font-size:30px; font-weight:800; white-space:nowrap }
+.tr-card { position:absolute; left:100px; top:110px; width:1000px; box-sizing:border-box; padding:54px 62px 58px; border-radius:30px; background:color-mix(in srgb, #1E2833 94%, transparent); color:#F6F7F4 }
+.tr-kick { margin:0; font-size:40px; font-weight:800; color:#9FD8D3; letter-spacing:.01em }
+.tr-title { margin:10px 0 26px; font-size:104px; line-height:1.02; font-weight:800; font-family:var(--display, var(--sans, system-ui, sans-serif)) }
+.tr-chips { display:flex; flex-wrap:wrap; gap:16px; margin:0 0 26px }
+.tr-chip { margin:0; padding:12px 28px; border-radius:40px; background:#F6F7F4; color:#1E2833; font-size:44px; font-weight:800 }
+.tr-note { margin:0; font-size:40px; line-height:1.3; color:#D6DEE4 }
+
+</style></head><body>
+<div id="wrap"><div id="view"><div id="stage"></div></div>
+<div id="bar"><button id="prev" aria-label="Previous step">&#9664;&#9664;</button><button id="play" aria-label="Play">Play</button><button id="next" aria-label="Next step">&#9654;&#9654;</button>
+<input id="seek" type="range" min="0" step="0.01" aria-label="Seek"><span id="time"></span><span id="chap"></span><button id="fs" aria-label="Full screen">&#x26F6;</button></div></div>
+<script>
+// Realistic lab-equipment drawings for the peroxidase pre-lab (slides and video).
+// Every function returns an SVG fragment string. Origin is the object's base
+// (bottom centre, or the tip for tips-down tools). Pass {text:false} to leave
+// out words (the video puts words in HTML instead).
+(function (G) {
+  const D = {};
+  let n = 0;
+  const uid = (p) => p + '-' + (++n);
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  D.mix = (a, b, t) => {
+    const A = hex(a), B = hex(b);
+    return '#' + A.map((v, i) => Math.round(v + (B[i] - v) * t).toString(16).padStart(2, '0')).join('');
+  };
+  D.LIQ = { clear: '#e4eef4', premix: '#e9f0f3', enzyme: '#eee2ad', inhibitor: '#e6eef2', brown: '#7a3a0a' };
+  // colour of a reaction mix: base liquid browned by b (0..1)
+  D.react = (b, base) => D.mix(base || D.LIQ.premix, D.LIQ.brown, Math.max(0, Math.min(1, b)) * 0.92);
+  const lin = (id, stops, x2, y2) => '<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (x2 === undefined ? 1 : x2) + '" y2="' + (y2 || 0) + '">' +
+    stops.map((s) => '<stop offset="' + s[0] + '" stop-color="' + s[1] + '"' + (s[2] !== undefined ? ' stop-opacity="' + s[2] + '"' : '') + '/>').join('') + '</linearGradient>';
+  const glass = (id) => lin(id, [[0, '#ffffff', 0.75], [0.14, '#ffffff', 0.2], [0.5, '#dfe8ee', 0.12], [0.86, '#a9bccb', 0.32], [1, '#7f95a8', 0.6]]);
+  const T = (o) => o.text !== false;
+  const txt = (x, y, s, size, fill, extra) => { extra = extra || ''; const fam = /font-family/.test(extra) ? '' : ' font-family="Arial, Helvetica, sans-serif"'; return '<text x="' + x + '" y="' + y + '"' + fam + ' font-size="' + size + '" fill="' + fill + '" ' + extra + '>' + s + '</text>'; };
+
+  // ---------- bench and wall (1920 x 1080 stage) ----------
+  D.room = function (o) {
+    o = o || {};
+    const top = o.benchY || 820, w = uid('wall'), b = uid('bench');
+    return '<defs>' + lin(w, [[0, '#f3f5f7'], [1, '#e2e7ec']], 0, 1) + lin(b, [[0, '#4a525a'], [0.08, '#3a4148'], [1, '#2a3036']], 0, 1) + '</defs>' +
+      '<rect width="1920" height="' + top + '" fill="url(#' + w + ')"/>' +
+      '<rect y="' + (top - 6) + '" width="1920" height="6" fill="#cfd6dc"/>' +
+      '<rect y="' + top + '" width="1920" height="' + (1080 - top) + '" fill="url(#' + b + ')"/>' +
+      '<rect y="' + top + '" width="1920" height="3" fill="#6b747d"/>';
+  };
+  D.shadow = (rx, ry, op) => '<ellipse cx="0" cy="2" rx="' + rx + '" ry="' + (ry || rx * 0.12) + '" fill="#000" opacity="' + (op || 0.28) + '"/>';
+
+  // ---------- cuvette, 3/4 view. 1 mL = 42 px of liquid height. ----------
+  D.cuvette = function (o) {
+    o = o || {};
+    if (o.sideLeft) { const q = Object.assign({}, o, { sideLeft: false, shadow: false }); return '<g class="' + (o.cls || '') + '">' + (o.shadow !== false ? '<ellipse cx="-8" cy="1" rx="40" ry="5" fill="#000" opacity=".25"/>' : '') + '<g transform="scale(-1 1)">' + D.cuvette(q) + '</g></g>'; }
+    const g = uid('cg'), mL = o.mL || 0, col = o.color || D.LIQ.premix, h = mL * 42, rf = !!o.ridgedFront;
+    const yl = -10 - h;
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + glass(g) + '</defs>';
+    if (o.shadow !== false) s += '<ellipse cx="8" cy="1" rx="40" ry="5" fill="#000" opacity=".25"/>';
+    // side face: ridged (frosted) unless the front is the ridged one
+    s += '<path d="M26 0 L26 -188 L40 -196 L40 -8 Z" fill="' + (rf ? '#eef4f7' : '#dfe6eb') + '" fill-opacity="' + (rf ? '.45' : '.75') + '" stroke="#7a8b98" stroke-width="1.2"/>';
+    if (!rf) for (let i = 0; i < 4; i++) s += '<path d="M' + (29 + i * 3) + ' ' + (-3 - i * 1.7) + ' V' + (-189 - i * 1.7) + '" stroke="#ffffff" stroke-width="1" opacity=".7"/>';
+    if (h > 0) {
+      s += '<path d="M27 ' + (-10) + ' L27 ' + yl + ' L38 ' + (yl - 6) + ' L38 -16 Z" fill="' + D.mix(col, '#000000', 0.12) + '" opacity=".9"/>';
+      s += '<rect x="-23" y="' + yl + '" width="49" height="' + h + '" fill="' + col + '"/>';
+      s += '<path d="M-23 ' + yl + ' L26 ' + yl + ' L37 ' + (yl - 6) + ' L-12 ' + (yl - 6) + ' Z" fill="' + D.mix(col, '#ffffff', 0.35) + '"/>';
+      s += '<path d="M-23 ' + yl + ' H26" stroke="' + D.mix(col, '#000000', 0.25) + '" stroke-width="1.2"/>';
+    }
+    // front face: clear, or ridged and frosted
+    s += '<rect x="-26" y="-188" width="52" height="188" rx="2" fill="url(#' + g + ')" stroke="#6f8291" stroke-width="1.5"/>';
+    if (rf) {
+      s += '<rect x="-26" y="-188" width="52" height="188" rx="2" fill="#e8eef2" opacity=".42"/>';
+      for (let i = 0; i < 9; i++) s += '<path d="M' + (-22 + i * 5.5) + ' -184 V-4" stroke="' + (i % 2 ? '#ffffff' : '#8fa2b0') + '" stroke-width="' + (i % 2 ? 1.4 : 1) + '" opacity=".55"/>';
+    } else s += '<rect x="-22" y="-182" width="5" height="170" rx="2" fill="#fff" opacity=".55"/>';
+    s += '<rect x="-26" y="-10" width="52" height="10" fill="#dfe6eb" opacity=".55"/>';
+    s += '<path d="M-26 -188 L26 -188 L40 -196 L-12 -196 Z" fill="#eef3f6" fill-opacity=".8" stroke="#6f8291" stroke-width="1.2"/>';
+    s += '<path d="M-21 -191 L23 -191 L33 -195 L-11 -195 Z" fill="#9fb0bd" opacity=".55"/>';
+    return s + '</g>';
+  };
+
+  // ---------- conical tube with screw cap ----------
+  D.tube = function (o) {
+    o = o || {};
+    const w = o.w || 44, h = o.h || 240, g = uid('tg'), c = uid('tc'), cap = o.cap || '#2f6fd1';
+    const frac = o.frac || 0, col = o.color || D.LIQ.premix;
+    const yl = -6 - frac * (h - 10), hw = w / 2;
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + glass(g) + lin(c, [[0, D.mix(cap, '#000000', 0.35)], [0.3, D.mix(cap, '#ffffff', 0.25)], [0.6, cap], [1, D.mix(cap, '#000000', 0.45)]]) + '</defs>';
+    if (o.shadow !== false) s += '<ellipse cx="0" cy="1" rx="' + (hw + 10) + '" ry="4" fill="#000" opacity=".22"/>';
+    if (frac > 0) {
+      const wy = (y) => (y < -44 ? hw - 2 : Math.max(2, (hw - 2) * (-y - 4) / 40));
+      const a = wy(yl);
+      s += yl < -44
+        ? '<path d="M' + (-hw + 2) + ' ' + yl + ' V-44 L-4 -6 Q0 -1 4 -6 L' + (hw - 2) + ' -44 V' + yl + ' Z" fill="' + col + '"/>'
+        : '<path d="M' + (-a) + ' ' + yl + ' L-4 -6 Q0 -1 4 -6 L' + a + ' ' + yl + ' Z" fill="' + col + '"/>';
+      s += '<ellipse cx="0" cy="' + yl + '" rx="' + a + '" ry="3" fill="' + D.mix(col, '#ffffff', 0.4) + '" stroke="' + D.mix(col, '#000000', 0.2) + '" stroke-width=".8"/>';
+    }
+    s += '<path d="M' + (-hw) + ' ' + (-h) + ' V-44 L-6 -3 Q0 3 6 -3 L' + hw + ' -44 V' + (-h) + ' Z" fill="url(#' + g + ')" stroke="#6f8291" stroke-width="1.5"/>';
+    s += '<rect x="' + (-hw + 4) + '" y="' + (-h + 8) + '" width="6" height="' + (h - 60) + '" rx="3" fill="#fff" opacity=".5"/>';
+    for (let i = 1; i <= 8; i++) s += '<path d="M' + (hw - 10) + ' ' + (-44 - i * (h - 60) / 9) + ' h' + (i % 2 ? 5 : 9) + '" stroke="#55687a" stroke-width="1" opacity=".7"/>';
+    if (o.label) {
+      s += '<rect x="' + (-hw + 3) + '" y="' + (-h + 34) + '" width="' + (w - 6) + '" height="' + (o.labelH || 56) + '" rx="3" fill="#fbfbf8" stroke="#c9cfd4"/>';
+      if (T(o)) {
+        const lines = String(o.label).split('|');
+        lines.forEach((ln, i) => { s += txt(0, -h + 56 + i * 17, ln, o.labelSize || 13, '#1d2329', 'text-anchor="middle" font-weight="700"'); });
+      }
+    }
+    s += '<rect x="' + (-hw - 5) + '" y="' + (-h - 34) + '" width="' + (w + 10) + '" height="36" rx="5" fill="url(#' + c + ')"/>';
+    for (let i = 0; i < 9; i++) s += '<path d="M' + (-hw - 1 + i * (w + 2) / 8) + ' ' + (-h - 30) + ' v28" stroke="#000" stroke-opacity=".18" stroke-width="1.4"/>';
+    s += '<rect x="' + (-hw - 5) + '" y="' + (-h - 34) + '" width="' + (w + 10) + '" height="7" rx="3" fill="#fff" opacity=".25"/>';
+    return s + '</g>';
+  };
+
+  // ---------- 1.5 mL microtube with attached lid ----------
+  D.micro = function (o) {
+    o = o || {};
+    const g = uid('mg'), frac = o.frac || 0, col = o.color || D.LIQ.enzyme, cap = o.cap || '#f2c230';
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + glass(g) + '</defs>';
+    if (o.shadow !== false) s += '<ellipse cx="0" cy="1" rx="22" ry="3" fill="#000" opacity=".2"/>';
+    if (frac > 0) {
+      const yl = -4 - frac * 72, a = 3 + (13 - 3) * Math.min(1, (-yl - 4) / 72);
+      s += '<path d="M' + (-a) + ' ' + yl + ' L-3 -4 Q0 0 3 -4 L' + a + ' ' + yl + ' Z" fill="' + col + '"/><ellipse cx="0" cy="' + yl + '" rx="' + a + '" ry="2" fill="' + D.mix(col, '#ffffff', 0.4) + '"/>';
+    }
+    s += '<path d="M-17 -100 V-80 L-4 -3 Q0 2 4 -3 L17 -80 V-100 Z" fill="url(#' + g + ')" stroke="#6f8291" stroke-width="1.3"/>';
+    s += '<rect x="-21" y="-106" width="42" height="9" rx="3" fill="' + cap + '" stroke="' + D.mix(cap, '#000000', 0.3) + '" stroke-width="1"/>';
+    s += o.open
+      ? '<path d="M21 -102 q14 -2 16 -14" fill="none" stroke="' + cap + '" stroke-width="4"/><rect x="28" y="-150" width="34" height="34" rx="6" transform="rotate(20 45 -133)" fill="' + cap + '" stroke="' + D.mix(cap, '#000000', 0.3) + '"/>'
+      : '<rect x="-19" y="-114" width="38" height="10" rx="4" fill="' + D.mix(cap, '#ffffff', 0.15) + '" stroke="' + D.mix(cap, '#000000', 0.3) + '"/><path d="M19 -108 q10 2 8 12" fill="none" stroke="' + cap + '" stroke-width="4"/>';
+    return s + '</g>';
+  };
+
+  // ---------- 3 mL syringe, tip down at (0,0). 1 mL = 50 px of barrel. ----------
+  D.syringe = function (o) {
+    o = o || {};
+    const g = uid('sg'), mL = o.mL || 0, col = o.color || D.LIQ.premix;
+    const ys = -36 - mL * 50; // bottom of stopper
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + glass(g) + '</defs>';
+    // plunger rod and thumb press (above stopper)
+    s += '<rect x="-6" y="' + (ys - 214) + '" width="12" height="200" fill="#f4f6f8" stroke="#a7b3bd" stroke-width="1"/>';
+    s += '<rect x="-2" y="' + (ys - 214) + '" width="4" height="200" fill="#d3dbe1"/>';
+    s += '<rect x="-24" y="' + (ys - 224) + '" width="48" height="10" rx="4" fill="#eef1f4" stroke="#a7b3bd"/>';
+    // liquid
+    if (mL > 0) s += '<rect x="-12" y="' + ys + '" width="24" height="' + (-36 - ys + 2) + '" fill="' + col + '"/>';
+    // rubber stopper
+    s += '<rect x="-13" y="' + (ys - 14) + '" width="26" height="14" rx="3" fill="#24282c"/><path d="M-13 ' + (ys - 9) + ' h26 M-13 ' + (ys - 4) + ' h26" stroke="#4a5158" stroke-width="1.5"/>';
+    // barrel
+    s += '<rect x="-15" y="-194" width="30" height="162" rx="3" fill="url(#' + g + ')" stroke="#6f8291" stroke-width="1.4"/>';
+    s += '<rect x="-12" y="-188" width="4" height="150" rx="2" fill="#fff" opacity=".55"/>';
+    for (let i = 0; i <= 30; i++) {
+      const y = -36 - i * 5, L = i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6;
+      s += '<path d="M15 ' + y + ' h' + (-L) + '" stroke="#2f3b46" stroke-width="' + (i % 5 ? 0.8 : 1.3) + '"/>';
+      if (i % 10 === 0 && i > 0 && T(o)) s += txt(-12, y + 4, String(i / 10), 11, '#2f3b46', 'font-weight="700"');
+    }
+    // flange and tip
+    s += '<rect x="-36" y="-200" width="72" height="8" rx="4" fill="#e9edf0" stroke="#8a98a4"/>';
+    s += '<path d="M-6 -33 L-4 -2 L4 -2 L6 -33 Z" fill="#dfe7ec" stroke="#6f8291" stroke-width="1.2"/>';
+    if (mL > 0) s += '<path d="M-2 -32 V-4 H2 V-32 Z" fill="' + col + '"/>';
+    return s + '</g>';
+  };
+
+  // ---------- P1000 micropipette, tip down at (0,0) ----------
+  D.pipette = function (o) {
+    o = o || {};
+    const b = uid('pb'), t = uid('pt'), fill = o.fill || 0, col = o.color || D.LIQ.enzyme, press = o.press || 0;
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + lin(b, [[0, '#c9ced4'], [0.3, '#f5f6f8'], [0.65, '#e3e6ea'], [1, '#a9b0b8']]) + lin(t, [[0, '#cfe3f5', 0.9], [0.4, '#eef6fc', 0.6], [1, '#a9c8e3', 0.9]]) + '</defs>';
+    // tip (clear blue 1000 uL tip)
+    if (fill > 0) { const y = -6 - fill * 70, a = 2 + fill * 6; s += '<path d="M' + (-a) + ' ' + y + ' L-1.5 -4 L1.5 -4 L' + a + ' ' + y + ' Z" fill="' + col + '"/>'; }
+    s += '<path d="M-1.8 0 L-11 -118 H11 L1.8 0 Z" fill="url(#' + t + ')" stroke="#6f93b5" stroke-width="1.2"/>';
+    s += '<path d="M-12 -118 H12 V-126 H-12 Z" fill="#cfe3f5" stroke="#6f93b5"/>';
+    // shaft and ejector sleeve
+    s += '<path d="M-7 -126 L-9 -190 H9 L7 -126 Z" fill="url(#' + b + ')" stroke="#8a939c"/>';
+    s += '<path d="M-12 -170 L-13 -215 H13 L12 -170 Z" fill="#9aa3ad" stroke="#77818b"/>';
+    // body
+    s += '<path d="M-18 -215 C-24 -260 -26 -330 -24 -400 L24 -400 C27 -330 26 -262 18 -215 Z" fill="url(#' + b + ')" stroke="#848d96" stroke-width="1.2"/>';
+    s += '<path d="M24 -380 C44 -378 50 -352 34 -338 C30 -334 26 -336 25 -340" fill="#d9dde2" stroke="#848d96" stroke-width="1.2"/>';
+    s += '<rect x="-24" y="-410" width="48" height="12" rx="3" fill="#2d6cc0"/>';
+    // volume window
+    s += '<rect x="-13" y="-330" width="26" height="64" rx="4" fill="#1f262d"/><rect x="-10" y="-326" width="20" height="56" rx="2" fill="#e9eef2"/>';
+    if (T(o)) ['0', '5', '0', '0'].forEach((d, i) => { s += txt(0, -312 + i * 13, d, 12, '#111', 'text-anchor="middle" font-weight="700" font-family="Courier New, monospace"'); });
+    // ejector button and plunger
+    s += '<rect x="-34" y="-402" width="14" height="30" rx="5" fill="#b8c0c8" stroke="#7d8790"/>';
+    s += '<rect x="-6" y="' + (-448 + press * 18) + '" width="12" height="40" fill="#cfd5db" stroke="#848d96"/>';
+    s += '<rect x="-16" y="' + (-462 + press * 18) + '" width="32" height="16" rx="7" fill="#2d6cc0" stroke="#1d4f92"/>';
+    s += '<rect x="-14" y="-385" width="7" height="150" rx="3" fill="#fff" opacity=".55"/>';
+    return s + '</g>';
+  };
+
+  // ---------- colorimeter (Bluetooth model, drawn from photos of the class unit) ----------
+  // A long, low grey box seen from the front and above. Everything you use is on the TOP face:
+  // the teal control label (left half), the cuvette slot beside it, and a ribbed cover that slides
+  // sideways (to the right) to open the slot. Base front-centre at (0,0).
+  // o.lid: 0 closed .. 1 open; o.cuv: {mL, color, lift}; o.wl: lit 470 nm LED colour or false;
+  // o.bt: Bluetooth LED colour or false; o.batt: false = off; o.calPressed. No number display:
+  // the absorbance shows in the software.
+  const CG = { W: 190, Dp: 150, H: 118, dx: 44, dy: 70, lidH: 8, slot: [114, 64, 22, 22] };
+  const CM = (lx, ly, h) => [-CG.W / 2 + lx - (CG.Dp - ly) * CG.dx / CG.Dp, -CG.H - (CG.Dp - ly) * CG.dy / CG.Dp - (h || 0)];
+  const cmat = (h) => 'matrix(1 0 ' + (CG.dx / CG.Dp).toFixed(4) + ' ' + (CG.dy / CG.Dp).toFixed(4) + ' ' + (-CG.W / 2 - CG.dx) + ' ' + (-CG.H - CG.dy - (h || 0)) + ')';
+  D.colorimeterGeom = CG; D.colorimeterMap = CM; D.colorimeterShear = [CG.dx / CG.Dp, CG.dy / CG.Dp];
+  D.colorimeter = function (o) {
+    o = o || {};
+    const id = uid('col'), I = (k) => id + k;
+    const W = CG.W, Dp = CG.Dp, H = CG.H, dx = CG.dx, dy = CG.dy, x0 = -W / 2, R = 10;
+    const f1 = (v) => (+v).toFixed(1);
+    const poly = (pts) => 'M' + pts.map((p) => f1(p[0]) + ' ' + f1(p[1])).join(' L') + ' Z';
+    const rr = (x, y, w, h, r, fill, extra) => '<rect x="' + f1(x) + '" y="' + f1(y) + '" width="' + f1(w) + '" height="' + f1(h) + '" rx="' + r + '" fill="' + fill + '" ' + (extra || '') + '/>';
+    const rad = (k, c0, c1) => '<radialGradient id="' + I(k) + '" cx=".38" cy=".32" r=".75"><stop offset="0" stop-color="' + c0 + '"/><stop offset="1" stop-color="' + c1 + '"/></radialGradient>';
+    let s = '<g class="' + (o.cls || '') + '"><defs>' +
+      lin(I('fr'), [[0, '#8a8e92'], [0.08, '#7d8185'], [1, '#64686c']], 0, 1) +
+      lin(I('sd'), [[0, '#5c6064'], [1, '#4c5054']], 0, 1) +
+      lin(I('tp'), [[0, '#8e9296'], [1, '#9a9ea2']], 1, 1) +
+      lin(I('cn'), [[0, '#55595d'], [0.55, '#6e7276'], [1, '#7f8387']]) +
+      lin(I('pn'), [[0, '#25b0a8'], [1, '#14918b']], 0, 1) +
+      lin(I('gl'), [[0, '#ffffff', 0.22], [0.5, '#ffffff', 0]], 0, 1) +
+      lin(I('ld'), [[0, '#9fa3a7'], [1, '#8a8e92']], 0, 1) +
+      lin(I('lf'), [[0, '#85898d'], [1, '#6c7074']], 0, 1) +
+      lin(I('sl'), [[0, '#2c3134'], [1, '#0c0e10']], 0, 1) +
+      rad('bt', '#b3b9bd', '#7d8488') + rad('bp', '#7a8185', '#5c6367') +
+      '<radialGradient id="' + I('sh') + '"><stop offset="0" stop-color="#000" stop-opacity=".42"/><stop offset=".7" stop-color="#000" stop-opacity=".16"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>' + '<radialGradient id="' + I('glow') + '"><stop offset="0" stop-color="#ff6a4a" stop-opacity=".9"/><stop offset="1" stop-color="#ff6a4a" stop-opacity="0"/></radialGradient>' +
+      '<radialGradient id="' + I('bglow') + '"><stop offset="0" stop-color="#6fb6ff" stop-opacity=".9"/><stop offset="1" stop-color="#6fb6ff" stop-opacity="0"/></radialGradient>' + '</defs>';
+    // soft contact shadow
+    if (o.shadow !== false) s += '<ellipse cx="' + f1(-dx / 2 + 4) + '" cy="1" rx="' + f1(W / 2 + dx / 2 + 16) + '" ry="14" fill="url(#' + I('sh') + ')"/>';
+    // silhouette filler so rounded edges never show the background
+    s += '<path d="' + poly([[x0 + 6, 0], [x0 + 2 - dx, -dy - 6], [x0 - dx + 1, -dy - H + 3], [x0 - dx + 10, -dy - H], [x0 + W - dx - 8, -dy - H], [x0 + W, -H + 6], [x0 + W, -6], [x0 + W - 6, 0]]) + '" fill="#73777b"/>';
+    // left end face (receding), with a rounded corner band where it meets the front
+    s += '<path d="' + poly([[x0 + 3, -R], [x0 + 3 - dx, -dy - R], [x0 - dx + 1, -dy - H + 4], [x0 + 3, -H + 2]]) + '" fill="url(#' + I('sd') + ')"/>';
+    // front face with rounded bottom corners
+    s += '<path d="M' + x0 + ' ' + (-H + R) + ' Q' + x0 + ' ' + (-H) + ' ' + (x0 + R) + ' ' + (-H) + ' H' + (x0 + W - R) + ' Q' + (x0 + W) + ' ' + (-H) + ' ' + (x0 + W) + ' ' + (-H + R) + ' V' + (-R) + ' Q' + (x0 + W) + ' 0 ' + (x0 + W - R) + ' 0 H' + (x0 + R) + ' Q' + x0 + ' 0 ' + x0 + ' ' + (-R) + ' Z" fill="url(#' + I('fr') + ')"/>';
+    s += rr(x0, -H + 3, 9, H - 6, 4.5, 'url(#' + I('cn') + ')', 'opacity=".55"');
+    s += rr(x0 + 8, -H, W - 16, 3, 1.5, '#ffffff', 'opacity=".18"');
+    // seam groove around the lower part
+    const sy0 = -H * 0.40;
+    s += '<path d="M' + f1(x0 + 2 - dx) + ' ' + f1(sy0 - dy) + ' L' + (x0 + 2) + ' ' + sy0 + ' H' + (x0 + W - 1) + '" fill="none" stroke="#3f4347" stroke-width="1.3" opacity=".75"/>';
+    s += '<path d="M' + (x0 + 6) + ' ' + (sy0 + 1.6) + ' H' + (x0 + W - 3) + '" stroke="#ffffff" stroke-width="1" opacity=".12"/>';
+    // top face: drawn flat (lx right, ly from back 0 to front Dp), sheared into place
+    let top = rr(0, 0, W, Dp, 12, 'url(#' + I('tp') + ')') + rr(3, Dp - 6, W - 6, 5, 2.5, '#ffffff', 'opacity=".22"') + rr(1, 6, 4, Dp - 12, 2, '#ffffff', 'opacity=".08"');
+    // teal control label
+    top += rr(9, 9, 91, 132, 6, 'url(#' + I('pn') + ')', 'stroke="#0f7772" stroke-width=".8"');
+    top += '<path d="M9 113 L100 105 V135 Q100 141 94 141 H15 Q9 141 9 135 Z" fill="#2a3033"/>';
+    top += rr(9, 9, 91, 60, 6, 'url(#' + I('gl') + ')');
+    for (let i = 0; i < 22; i++) top += '<rect x="' + f1(15 + i * 1.7) + '" y="15" width="' + (i % 3 ? 0.7 : 1.2) + '" height="9" fill="#f2f5f6"/>';
+    top += '<rect x="14" y="35" width="9" height="6" rx="1" fill="none" stroke="#e8f3f2" stroke-width="1"/><rect x="23" y="37" width="1.3" height="2" fill="#e8f3f2"/>';
+    const led = (x, y, on, glow) => (on ? '<circle cx="' + x + '" cy="' + y + '" r="8" fill="url(#' + I(glow) + ')"/>' : '') + '<circle cx="' + x + '" cy="' + y + '" r="3.1" fill="' + (on || '#1a2023') + '" stroke="#0b2f2d" stroke-width=".6"/><circle cx="' + (x - 1) + '" cy="' + (y - 1.1) + '" r="1" fill="#fff" opacity="' + (on ? '.7' : '.25') + '"/>';
+    top += led(29, 38, o.batt === false ? '' : '#9af59b', 'bglow');
+    top += '<circle cx="54" cy="39" r="12" fill="#0f7772" opacity=".35"/><circle cx="54" cy="38" r="11" fill="#eef7f6"/><path d="M49.8 34.3 A5.6 5.6 0 1 0 58.2 34.3 M54 30.8 V38" fill="none" stroke="#14918b" stroke-width="2.1" stroke-linecap="round"/>';
+    top += led(79, 38, o.bt === false ? '' : (o.bt || '#62acff'), 'bglow');
+    top += '<path d="M87 34.5 l3.6 2.8 -3.6 2.8 M87 34 v8 l3.6 -2.9 -3.6 -2.9" fill="none" stroke="#e8f3f2" stroke-width="1" stroke-linejoin="round"/>';
+    [18, 42, 66, 90].forEach((x, i) => { top += led(x, 99, i === 1 && o.wl !== false ? (o.wl || '#ff5a3c') : '', 'glow'); });
+    [24, 54, 84].forEach((x, i) => {
+      const pr = i === 1 && o.calPressed;
+      top += '<circle cx="' + x + '" cy="' + (125 + (pr ? 0.6 : 1.2)) + '" r="11" fill="#14181a" opacity=".6"/>';
+      top += '<circle cx="' + x + '" cy="' + (125 + (pr ? 0.6 : 0)) + '" r="11" fill="url(#' + I(pr ? 'bp' : 'bt') + ')"/>';
+    });
+    top += '<circle cx="54" cy="138.5" r="1.5" fill="#0c0e0f"/>';
+    if (T(o)) {
+      top += txt(57, 22, 'ID: 0000000', 6, '#f2f5f6', 'font-weight="700"');
+      [18, 42, 66, 90].forEach((x, i) => { top += txt(x, 84, ['430', '470', '565', '635'][i], 7.5, '#f2f5f6', 'text-anchor="middle" font-weight="700"') + txt(x, 91, 'nm', 6.5, '#f2f5f6', 'text-anchor="middle" font-weight="700"'); });
+      top += txt(24, 128.5, '&lt;', 11, '#f4f6f7', 'text-anchor="middle" font-weight="700"') + txt(54, 128, 'Cal', 8, '#f4f6f7', 'text-anchor="middle" font-weight="700"') + txt(84, 128.5, '&gt;', 11, '#f4f6f7', 'text-anchor="middle" font-weight="700"');
+    }
+    // cuvette slot: raised rim, dark well, back and right inner walls, the moulded arrow on the right wall
+    const [sx, sy, sw, sh] = CG.slot;
+    top += rr(sx - 4, sy - 4, sw + 8, sh + 8, 4, '#a3a7ab', 'stroke="#6c7074" stroke-width=".8"');
+    top += rr(sx, sy, sw, sh, 1.5, 'url(#' + I('sl') + ')');
+    top += '<path d="M' + sx + ' ' + sy + ' H' + (sx + sw) + ' V' + (sy + 5) + ' H' + sx + ' Z" fill="#3b4044"/>';
+    top += '<path d="M' + (sx + sw - 4) + ' ' + sy + ' H' + (sx + sw) + ' V' + (sy + sh) + ' H' + (sx + sw - 4) + ' Z" fill="#454a4e"/>';
+    top += '<path d="M' + (sx + sw - 0.6) + ' ' + (sy + sh / 2 - 4.5) + ' v9 l-6.5 -4.5 Z" fill="#e4e8eb"/>';
+    s += '<g transform="' + cmat(0) + '">' + top + '</g>';
+    // a cuvette in the slot: ridged sides front and back, clear sides toward the arrow; only its top shows
+    if (o.cuv) {
+      const front = CM(0, sy + sh)[1], c = CM(sx + sw / 2, sy + sh / 2);
+      s += '<defs><clipPath id="' + I('clip') + '"><rect x="-400" y="-900" width="800" height="' + f1(900 + front) + '"/></clipPath></defs>';
+      s += '<g clip-path="url(#' + I('clip') + ')"><g transform="translate(' + f1(c[0]) + ' ' + f1(D.colorimeterSlot.y - (o.cuv.lift || 0) * D.colorimeterSlot.scale) + ') scale(' + D.colorimeterSlot.scale + ')">' + D.cuvette({ mL: o.cuv.mL, color: o.cuv.color, shadow: false, ridgedFront: true, sideLeft: true }) + '</g></g>';
+    }
+    // sliding cover: a low ribbed cap; closed it covers the slot, open it slides right and overhangs the end
+    const L = o.lid === undefined ? 0 : o.lid, lx0 = 105 + 75 * L, lx1 = W - 1 + 75 * L, h = CG.lidH, ly0 = 2, ly1 = Dp - 2;
+    const over = lx1 > W + 1, skirt = 0.3 * H;
+    const fA = CM(lx0, ly1), bA = CM(lx0, ly0), fB = CM(lx1, ly1), fE = CM(Math.min(lx1, W), ly1);
+    // contact shadow of the cover on the top face
+    s += '<g transform="' + cmat(0) + '">' + rr(lx0 - 5, ly0 + 2, 8, ly1 - ly0 - 2, 3, '#000', 'opacity=".18"') + '</g>';
+    s += '<path d="' + poly([[fA[0], fA[1] - h], [bA[0], bA[1] - h], [bA[0], bA[1]], [fA[0], fA[1]]]) + '" fill="#686c70"/>';
+    s += '<path d="' + poly([[fA[0], fA[1] - h], [fE[0], fE[1] - h], [fE[0], fE[1] + 1.5], [fA[0], fA[1] + 1.5]]) + '" fill="url(#' + I('lf') + ')"/>';
+    if (over) {
+      s += '<path d="M' + f1(fE[0]) + ' ' + f1(fE[1] - h) + ' H' + f1(fB[0] - 6) + ' Q' + f1(fB[0]) + ' ' + f1(fB[1] - h) + ' ' + f1(fB[0]) + ' ' + f1(fB[1] - h + 6) + ' V' + f1(fB[1] + skirt - 6) + ' Q' + f1(fB[0]) + ' ' + f1(fB[1] + skirt) + ' ' + f1(fB[0] - 6) + ' ' + f1(fB[1] + skirt) + ' H' + f1(fE[0]) + ' Z" fill="url(#' + I('lf') + ')"/>';
+      s += '<path d="M' + f1(fE[0] + 1) + ' ' + f1(fE[1] + 2) + ' V' + f1(fE[1] + skirt) + '" stroke="#000" stroke-width="2" opacity=".18"/>';
+    }
+    let lid = rr(lx0, ly0, lx1 - lx0, ly1 - ly0, 4, 'url(#' + I('ld') + ')');
+    lid += rr(lx0 + 1, ly1 - 6, lx1 - lx0 - 2, 5, 2.5, '#ffffff', 'opacity=".20"');
+    [11, 20, 29].forEach((r) => { lid += rr(lx0 + r, ly0 + 10, 3.2, ly1 - ly0 - 20, 1.6, '#6b6f73') + rr(lx0 + r + 3.4, ly0 + 10, 1.1, ly1 - ly0 - 20, 0.5, '#ffffff', 'opacity=".28"'); });
+    s += '<g transform="' + cmat(h) + '">' + lid + '</g>';
+    return s + '</g>';
+  };
+  // where a seated cuvette sits (base point, before scale) and its scale
+  (function () {
+    const sl = CG.slot, c = CM(sl[0] + sl[2] / 2, sl[1] + sl[3] / 2), sc = 0.42;
+    D.colorimeterSlot = { x: c[0], y: c[1] - 7 + 188 * sc, scale: sc, top: c[1] };
+    const p = (lx, ly) => CM(lx, ly);
+    D.colorimeterSpots = { cal: p(54, 125), arrow: p(sl[0] + sl[2] - 3, sl[1] + sl[3] / 2), wl470: p(42, 99), power: p(54, 38), bt: p(80, 38), slot: c, lt: p(24, 125), gt: p(84, 125) };
+  })();
+
+  // ---------- looking straight down into the colorimeter slot (as in the handout photo) ----------
+  // Origin at the slot centre; the slot well is 200 x 200. o.wrong: cuvette turned the wrong way.
+  // o.cuv: false for the empty slot. o.yellow: false hides the yellow pointer.
+  D.slotTopView = function (o) {
+    o = o || {};
+    const k = uid('tv');
+    let s = '<g><defs><linearGradient id="' + k + 'w" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2b3033"/><stop offset="1" stop-color="#121517"/></linearGradient>' +
+      '<pattern id="' + k + 'r" width="7" height="7" patternUnits="userSpaceOnUse"><rect width="7" height="7" fill="#dfe7ec"/><rect width="3" height="7" fill="#93a6b3"/></pattern></defs>';
+    s += '<rect x="-180" y="-170" width="360" height="340" rx="18" fill="#8f9397"/>';
+    s += '<rect x="-180" y="-170" width="34" height="340" rx="10" fill="#1d9e97"/>';
+    s += '<rect x="-120" y="-120" width="240" height="240" rx="10" fill="#a6aaae" stroke="#6c7074" stroke-width="2"/>';
+    s += '<rect x="-100" y="-100" width="200" height="200" rx="4" fill="url(#' + k + 'w)"/>';
+    s += '<rect x="80" y="-100" width="20" height="200" fill="#3c4246"/>';
+    s += '<path d="M98 -22 V22 L66 0 Z" fill="#e6eaed" stroke="#9aa1a6" stroke-width="1.5"/>';
+    if (o.cuv !== false) {
+      const turn = o.wrong ? ' rotate(90)' : '';
+      s += '<g transform="translate(-4 0)' + turn + '">';
+      s += '<rect x="-64" y="-64" width="128" height="128" rx="5" fill="#cfe2ee" fill-opacity=".55" stroke="#7d93a3" stroke-width="2"/>';
+      s += '<rect x="-52" y="-52" width="104" height="104" rx="3" fill="' + (o.color || '#e9f0f3') + '" stroke="#9fb3c1" stroke-width="1.5"/>';
+      // ridged sides (front and back): ribbed, frosted
+      s += '<rect x="-64" y="-66" width="128" height="15" fill="url(#' + k + 'r)" stroke="#7d93a3" stroke-width="1.5"/>';
+      s += '<rect x="-64" y="51" width="128" height="15" fill="url(#' + k + 'r)" stroke="#7d93a3" stroke-width="1.5"/>';
+      // clear sides (left and right): smooth, glassy
+      s += '<rect x="-64" y="-52" width="12" height="104" fill="#f4fbff" fill-opacity=".9" stroke="#7d93a3" stroke-width="1.5"/>';
+      s += '<rect x="52" y="-52" width="12" height="104" fill="#f4fbff" fill-opacity=".9" stroke="#7d93a3" stroke-width="1.5"/>';
+      s += '<rect x="55" y="-48" width="3" height="96" fill="#ffffff"/>';
+      s += '</g>';
+    }
+    if (o.yellow !== false) s += '<path d="M118 0 L152 -30 V-14 H200 V14 H152 V30 Z" fill="#ffe94d" stroke="#3a3a10" stroke-width="2.5" stroke-linejoin="round"/>';
+    return s + '</g>';
+  };
+
+  // ---------- micropipette tip box (base centre at 0,0) ----------
+  D.tipbox = function (o) {
+    o = o || {};
+    let s = '<g><ellipse cx="0" cy="1" rx="52" ry="5" fill="#000" opacity=".22"/>';
+    s += '<path d="M-46 0 V-38 H46 V0 Z" fill="#2f6fd1"/><path d="M-46 -38 L-34 -50 H58 L46 -38 Z" fill="#5d91e6"/><path d="M46 0 V-38 L58 -50 V-12 Z" fill="#2459ad"/>';
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 8; c++) { const x = -38 + c * 11 + r * 4, y = -40 - r * 4; s += '<path d="M' + (x - 3) + ' ' + y + ' L' + x + ' ' + (y - 16) + ' L' + (x + 3) + ' ' + y + ' Z" fill="#e9f1f6" stroke="#9fb0bd" stroke-width=".8"/>'; }
+    s += '<rect x="-40" y="-30" width="80" height="4" rx="2" fill="#ffffff" opacity=".25"/>';
+    return s + '</g>';
+  };
+
+  // ---------- laptop, front view; screen rect returned via D.laptopScreen ----------
+  D.laptop = function (o) {
+    o = o || {};
+    const w = o.w || 520, h = o.h || 330, a = uid('la'), k = uid('lk');
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + lin(a, [[0, '#d5d9de'], [1, '#aeb5bc']], 0, 1) + lin(k, [[0, '#c9ced3'], [1, '#9ea6ae']], 0, 1) + '</defs>';
+    s += '<ellipse cx="0" cy="2" rx="' + (w / 2 + 60) + '" ry="8" fill="#000" opacity=".28"/>';
+    s += '<rect x="' + (-w / 2) + '" y="' + (-h - 40) + '" width="' + w + '" height="' + h + '" rx="14" fill="#1f2328"/>';
+    s += '<rect x="' + (-w / 2 + 16) + '" y="' + (-h - 26) + '" width="' + (w - 32) + '" height="' + (h - 30) + '" fill="' + (o.screen || '#f7f9fb') + '"/>';
+    s += '<path d="M' + (-w / 2 - 50) + ' -6 L' + (-w / 2) + ' -40 H' + (w / 2) + ' L' + (w / 2 + 50) + ' -6 Z" fill="url(#' + k + ')"/>';
+    s += '<rect x="' + (-w / 2 - 56) + '" y="-8" width="' + (w + 112) + '" height="8" rx="4" fill="url(#' + a + ')"/>';
+    s += '<path d="M-60 -8 h120" stroke="#8d959d" stroke-width="3"/>';
+    return s + '</g>';
+  };
+  D.laptopScreen = (o) => { o = o || {}; const w = o.w || 520, h = o.h || 330; return { x: -w / 2 + 16, y: -h - 26, w: w - 32, h: h - 30 }; };
+
+  // ---------- small glass test tube ----------
+  D.testtube = function (o) {
+    o = o || {};
+    const g = uid('gt'), frac = o.frac || 0, col = o.color || D.LIQ.premix;
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + glass(g) + '</defs>';
+    if (frac > 0) { const yl = -2 - frac * 150; s += '<path d="M-13 ' + yl + ' V-14 A13 13 0 0 0 13 -14 V' + yl + ' Z" fill="' + col + '"/><ellipse cx="0" cy="' + yl + '" rx="13" ry="2.5" fill="' + D.mix(col, '#ffffff', 0.4) + '"/>'; }
+    s += '<path d="M-16 -200 V-16 A16 16 0 0 0 16 -16 V-200" fill="url(#' + g + ')" stroke="#6f8291" stroke-width="1.4"/>';
+    s += '<path d="M-20 -200 h40" stroke="#6f8291" stroke-width="4" stroke-linecap="round"/><rect x="-12" y="-192" width="4" height="170" rx="2" fill="#fff" opacity=".55"/>';
+    return s + '</g>';
+  };
+
+  // ---------- water bath (stainless): draw D.waterbath, then anything in it, then D.waterbathBody ----------
+  D.waterbath = function (o) {
+    o = o || {};
+    const w = uid('ww');
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + lin(w, [[0, '#9ec9e6', 0.9], [1, '#5f9cc7', 0.95]], 0, 1) + '</defs>';
+    s += '<ellipse cx="20" cy="2" rx="260" ry="10" fill="#000" opacity=".25"/>';
+    s += '<path d="M-230 -210 L-190 -245 H270 L230 -210 Z" fill="#dfe4e8" stroke="#8a939b"/>';
+    s += '<path d="M-205 -214 L-175 -238 H252 L222 -214 Z" fill="url(#' + w + ')"/>';
+    return s + '</g>';
+  };
+  D.waterbathBody = function (o) {
+    o = o || {};
+    const m = uid('wm');
+    let s = '<g><defs>' + lin(m, [[0, '#cdd3d8'], [0.5, '#eef1f3'], [1, '#aab2b9']]) + '</defs>';
+    s += '<path d="M-205 -214 L-175 -238 H252 L222 -214 Z" fill="#7fb4da" opacity=".35"/>';
+    s += '<path d="M230 -210 L270 -245 V-35 L230 0 Z" fill="#a9b1b8" stroke="#8a939b"/>';
+    s += '<rect x="-230" y="-210" width="460" height="210" rx="10" fill="url(#' + m + ')" stroke="#8a939b"/>';
+    s += '<rect x="-200" y="-160" width="160" height="60" rx="6" fill="#1f262d"/>';
+    if (T(o)) s += txt(-120, -120, o.temp || '37.0 °C', 26, '#ff6a3d', 'text-anchor="middle" font-weight="700" font-family="Courier New, monospace"');
+    s += '<circle cx="140" cy="-130" r="16" fill="#8a939b"/><circle cx="190" cy="-130" r="10" fill="#d33"/>';
+    return s + '</g>';
+  };
+
+  // ---------- ice bucket ----------
+  D.icebucket = function (o) {
+    o = o || {};
+    const b = uid('ib');
+    let s = '<g class="' + (o.cls || '') + '"><defs>' + lin(b, [[0, '#2f6fb8'], [0.5, '#4f8fd6'], [1, '#245a96']]) + '</defs>';
+    s += '<ellipse cx="0" cy="2" rx="140" ry="8" fill="#000" opacity=".25"/>';
+    s += '<path d="M-130 -150 H130 L112 0 H-112 Z" fill="url(#' + b + ')" stroke="#1d4a7c"/>';
+    s += '<rect x="-134" y="-158" width="268" height="14" rx="6" fill="#3a7ccc" stroke="#1d4a7c"/>';
+    return s + '</g>';
+  };
+  D.ice = function () {
+    let s = '';
+    for (let i = 0; i < 14; i++) { const x = -118 + i * 17, y = -162 + (i % 3) * 4; s += '<path d="M' + x + ' ' + y + ' l14 -6 l10 8 l-4 12 l-16 2 Z" fill="#eef6fb" stroke="#bcd4e4" stroke-width="1"/>'; }
+    return s;
+  };
+
+  // ---------- tube rack ----------
+  D.rack = function (o) {
+    o = o || {}; const w = o.w || 600;
+    return '<g><rect x="' + (-w / 2) + '" y="-150" width="' + w + '" height="14" rx="4" fill="#d8dde2" stroke="#9aa3ac"/>' +
+      '<rect x="' + (-w / 2) + '" y="-14" width="' + w + '" height="14" rx="4" fill="#c9cfd5" stroke="#9aa3ac"/>' +
+      '<rect x="' + (-w / 2) + '" y="-150" width="12" height="150" fill="#c9cfd5"/><rect x="' + (w / 2 - 12) + '" y="-150" width="12" height="150" fill="#c9cfd5"/></g>';
+  };
+  D.rackFront = (o) => { o = o || {}; const w = o.w || 600; return '<rect x="' + (-w / 2) + '" y="-96" width="' + w + '" height="16" rx="4" fill="#e3e7eb" stroke="#9aa3ac"/>'; };
+
+  // ---------- arrows and callouts ----------
+  D.arrowDown = (x, y, len, col) => '<path d="M' + x + ' ' + (y - len) + ' V' + (y - 18) + '" stroke="' + (col || '#d9480f') + '" stroke-width="8" stroke-linecap="round"/><path d="M' + (x - 16) + ' ' + (y - 24) + ' L' + x + ' ' + y + ' L' + (x + 16) + ' ' + (y - 24) + ' Z" fill="' + (col || '#d9480f') + '"/>';
+
+  G.D = D;
+})(typeof window !== 'undefined' ? window : globalThis);
+
+// ---------- extra helpers: timer, run graph, settings screen, arrows ----------
+(function (D) {
+  const t = (x, y, s, size, fill, extra) => { extra = extra || ''; const fam = /font-family/.test(extra) ? '' : ' font-family="Arial, Helvetica, sans-serif"'; return '<text x="' + x + '" y="' + y + '"' + fam + ' font-size="' + size + '" fill="' + fill + '" ' + extra + '>' + s + '</text>'; };
+  D.absorb = (k, f) => Math.min(0.95, 0.62 * k) * (1 - Math.exp(-2.6 * k * f));
+  D.timer = function (o) {
+    o = o || {};
+    let s = '<g><ellipse cx="0" cy="2" rx="70" ry="7" fill="#000" opacity=".25"/>';
+    s += '<rect x="-70" y="-110" width="140" height="110" rx="16" fill="#f1f3f5" stroke="#9aa3ac" stroke-width="2"/>';
+    s += '<rect x="-56" y="-96" width="112" height="50" rx="6" fill="#1f262d"/>';
+    if (o.text !== false) s += t(0, -60, o.time || '3:00', 34, '#7cf29a', 'text-anchor="middle" font-weight="700" font-family="Courier New, monospace"');
+    s += '<circle cx="-30" cy="-22" r="10" fill="#c9cfd5" stroke="#8a939b"/><circle cx="0" cy="-22" r="10" fill="#c9cfd5" stroke="#8a939b"/><circle cx="30" cy="-22" r="10" fill="#e25b4b" stroke="#a23a2d"/>';
+    return s + '</g>';
+  };
+  // absorbance-vs-time graph inside a screen rect (x, y, w, h)
+  D.graph = function (o) {
+    const x = o.x, y = o.y, w = o.w, h = o.h, L = x + 70, R = x + w - 30, B = y + h - 60, Tp = y + 30;
+    let s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + h + '" fill="#ffffff"/>';
+    for (let i = 1; i <= 4; i++) s += '<path d="M' + L + ' ' + (B - i * (B - Tp) / 4) + ' H' + R + '" stroke="#e3e8ed" stroke-width="1.5"/>';
+    for (let i = 1; i <= 5; i++) s += '<path d="M' + (L + i * (R - L) / 5) + ' ' + Tp + ' V' + B + '" stroke="#eef1f4" stroke-width="1.5"/>';
+    s += '<path d="M' + L + ' ' + Tp + ' V' + B + ' H' + R + '" fill="none" stroke="#3a4450" stroke-width="2.5"/>';
+    if (o.text !== false) {
+      for (let i = 0; i <= 4; i++) s += t(L - 10, B - i * (B - Tp) / 4 + 6, (i * 0.25).toFixed(2), 15, '#3a4450', 'text-anchor="end"');
+      for (let i = 0; i <= 5; i++) s += t(L + i * (R - L) / 5, B + 22, String(i * 30), 15, '#3a4450', 'text-anchor="middle"');
+      s += t((L + R) / 2, B + 46, 'Time (s)', 17, '#3a4450', 'text-anchor="middle" font-weight="700"');
+      s += t(x + 18, (Tp + B) / 2, 'Absorbance', 17, '#3a4450', 'text-anchor="middle" font-weight="700" transform="rotate(-90 ' + (x + 18) + ' ' + ((Tp + B) / 2) + ')"');
+    }
+    (o.curves || []).forEach((c) => {
+      const f = c.frac === undefined ? 1 : c.frac;
+      let d = '';
+      for (let i = 0; i <= 60; i++) { const u = (i / 60) * f; d += (i ? ' L' : 'M') + (L + u * (R - L)).toFixed(1) + ' ' + (B - D.absorb(c.k, u) * (B - Tp)).toFixed(1); }
+      s += '<path d="' + d + '" fill="none" stroke="' + c.color + '" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"' + (c.dash ? ' stroke-dasharray="3 12"' : '') + '/>';
+      if (c.label && o.text !== false) s += t(R - 6, B - D.absorb(c.k, f) * (B - Tp) - 12, c.label, 20, c.color, 'text-anchor="end" font-weight="700"');
+    });
+    return s;
+  };
+  D.settings = function (o) {
+    const x = o.x, y = o.y, w = o.w;
+    let s = '<rect x="' + x + '" y="' + y + '" width="' + w + '" height="' + o.h + '" fill="#f7f9fb"/>';
+    s += '<rect x="' + (x + 16) + '" y="' + (y + 14) + '" width="' + (w - 32) + '" height="36" rx="18" fill="#fff" stroke="#cfd6dc"/>';
+    s += t(x + 36, y + 40, 'graphicalanalysis.app', 22, '#3a4450');
+    (o.rows || []).forEach((r, i) => {
+      const yy = y + 80 + i * 64;
+      s += '<rect x="' + (x + 16) + '" y="' + yy + '" width="' + (w - 32) + '" height="50" rx="8" fill="#ffffff" stroke="#dde3e8"/>';
+      s += t(x + 34, yy + 30, r[0], 22, '#3a4450');
+      s += t(x + w - 34, yy + 30, r[1], 22, '#1d5fa8', 'text-anchor="end" font-weight="700"');
+    });
+    return s;
+  };
+  // software absorbance readout card (slides only; the film uses HTML)
+  D.absCard = function (x, y, val, o) {
+    o = o || {}; const w = o.w || 230, h = o.h || 118;
+    return '<g transform="translate(' + x + ' ' + y + ')"><rect x="' + (-w / 2) + '" y="' + (-h / 2) + '" width="' + w + '" height="' + h + '" rx="14" fill="#ffffff" stroke="#9fb0bf" stroke-width="2"/>' +
+      t(0, -h / 2 + 30, o.label || 'Absorbance (470 nm)', 18, '#55606b', 'text-anchor="middle"') +
+      t(0, h / 2 - 22, val, 50, '#1d5fa8', 'text-anchor="middle" font-weight="700"') + '</g>';
+  };
+  D.arrow = function (x1, y1, x2, y2, col, wdt) {
+    col = col || '#d9480f'; wdt = wdt || 8;
+    const a = Math.atan2(y2 - y1, x2 - x1), hx = x2 - Math.cos(a) * 22, hy = y2 - Math.sin(a) * 22;
+    const p1 = [hx + Math.sin(a) * 16, hy - Math.cos(a) * 16], p2 = [hx - Math.sin(a) * 16, hy + Math.cos(a) * 16];
+    return '<path d="M' + x1 + ' ' + y1 + ' L' + hx.toFixed(1) + ' ' + hy.toFixed(1) + '" stroke="' + col + '" stroke-width="' + wdt + '" stroke-linecap="round"/><path d="M' + p1[0].toFixed(1) + ' ' + p1[1].toFixed(1) + ' L' + x2 + ' ' + y2 + ' L' + p2[0].toFixed(1) + ' ' + p2[1].toFixed(1) + ' Z" fill="' + col + '"/>';
+  };
+  D.tag = function (x, y, s, o) {
+    o = o || {}; const size = o.size || 24, w = s.length * size * 0.62 + 28;
+    return '<g><rect x="' + (x - w / 2) + '" y="' + (y - size - 10) + '" width="' + w + '" height="' + (size + 20) + '" rx="' + ((size + 20) / 2) + '" fill="' + (o.fill || '#1f3b5c') + '"/>' +
+      t(x, y + 1, s, size, o.color || '#ffffff', 'text-anchor="middle" font-weight="700"') + '</g>';
+  };
+})(globalThis.D || window.D);
+
+// ---------- film helpers: every scene is a view of one lab bench (bench top at y = 820) ----------
+window.W = (function () {
+  const D = window.D, BY = 960;
+  const W = { D: D, BY: BY };
+  const at = W.at = (x, y, s, inner, rot) => '<g transform="translate(' + (+x).toFixed(1) + ' ' + (+y).toFixed(1) + ')' + (rot ? ' rotate(' + (+rot).toFixed(2) + ')' : '') + (s !== 1 ? ' scale(' + s + ')' : '') + '">' + inner + '</g>';
+  // eased value through keyframes [[t, v], ...]
+  W.key = (kit, t, keys) => {
+    if (t <= keys[0][0]) return keys[0][1];
+    for (let i = 1; i < keys.length; i++) if (t <= keys[i][0]) { const a = keys[i - 1], b = keys[i]; return a[1] + (b[1] - a[1]) * kit.eio(kit.seg(t, a[0], b[0])); }
+    return keys[keys.length - 1][1];
+  };
+  // top of a seated cuvette in a colorimeter at (X, BY), scale s
+  W.slotTop = (X, s) => [X + s * D.colorimeterSlot.x, BY + s * (D.colorimeterSlot.y - 188 * D.colorimeterSlot.scale)];
+  W.meter = (X, s, o) => at(X, BY, s, D.colorimeter(Object.assign({ text: false }, o)));
+  // words printed on the colorimeter's panel, as HTML (the drawing carries none)
+  W.panel = (X, s) => {
+    const M = D.colorimeterMap, sh = D.colorimeterShear;
+    const tf = 'translate(-50%,-50%) matrix(1,0,' + sh[0].toFixed(4) + ',' + sh[1].toFixed(4) + ',0,0)';
+    const p = (lx, ly, txt, size, col) => { const q = M(lx, ly); return '<p class="btnlab" style="left:' + (X + q[0] * s).toFixed(0) + 'px;top:' + (BY + q[1] * s).toFixed(0) + 'px;font-size:' + Math.max(12, Math.round(size * s)) + 'px;color:' + col + ';transform:' + tf + '">' + txt + '</p>'; };
+    let h = '';
+    [18, 42, 66, 90].forEach((x, i) => { h += p(x, 81.5, ['430', '470', '565', '635'][i], 8, '#f2f5f6') + p(x, 89.5, 'nm', 7, '#f2f5f6'); });
+    [24, 54, 84].forEach((x, i) => { h += p(x, 125, ['&lt;', 'Cal', '&gt;'][i], i === 1 ? 8.5 : 12, '#f4f6f7'); });
+    return h;
+  };
+  // the software's absorbance reading, shown as a card beside the colorimeter (the device has no display)
+  W.readout = (cls, X, s, o) => {
+    o = o || {};
+    const left = o.x !== undefined ? o.x : Math.min(X + 232 * s, 1480), top = o.y !== undefined ? o.y : BY - 168 * s;
+    return W.panel(X, s) + (o.card === false ? '' : '<div class="abscard ' + cls + '-card" style="left:' + left.toFixed(0) + 'px;top:' + top.toFixed(0) + 'px"><p class="abslab">On the laptop</p><p class="absnum ' + cls + '">0.000</p><p class="abslab">absorbance at 470 nm</p></div>');
+  };
+  W.spot = (X, s, k) => [X + s * D.colorimeterSpots[k][0], BY + s * D.colorimeterSpots[k][1]];
+  W.pill = (cls, x, y, text, bg) => '<p class="pill ' + cls + '" style="left:' + x + 'px;top:' + y + 'px;background:' + (bg || '#1f3b5c') + '">' + text + '</p>';
+  W.ring = (cls, x, y, w, h) => '<div class="ring ' + cls + '" style="left:' + x.toFixed(0) + 'px;top:' + y.toFixed(0) + 'px' + (w ? ';width:' + w + 'px;height:' + (h || w) + 'px' : '') + '"></div>';
+  // scene skeleton: bench, a redrawn layer, HTML over it, the step label and the caption
+  W.build = function (kit, o) {
+    const id = o.id;
+    kit.stage.append(kit.h('<div class="ground"><div class="cam ' + id + '-cam"><svg class="art" viewBox="0 0 1920 1080">' + D.room({ benchY: BY }) + (o.back || '') +
+      '<g class="' + id + '-dyn"></g>' + (o.front || '') + '</svg><div class="ov">' + (o.html || '') + '</div></div>' +
+      (o.step ? '<p class="step ' + id + '-step">' + o.step + '</p>' : '') +
+      (o.cap ? '<div class="capband"><p class="cap ' + id + '-cap">' + o.cap + '</p></div>' : '') + '</div>'));
+    const q = (sel) => kit.stage.querySelector(sel);
+    return { cam: q('.' + id + '-cam'), dyn: q('.' + id + '-dyn'), cap: q('.' + id + '-cap'), step: q('.' + id + '-step'), q: q, focus: o.focus || '960px 600px' };
+  };
+  // the slow push and the caption's arrival, shared by every scene
+  W.frame = function (kit, r, t) {
+    const p = kit.eio(kit.seg(t, 0, kit.dur));
+    r.cam.style.transformOrigin = r.focus;
+    r.cam.style.transform = 'scale(' + (1 + 0.03 * p).toFixed(4) + ')';
+    const c = kit.eo(kit.seg(t, 0.15, 0.7));
+    if (r.cap) { r.cap.style.opacity = c; r.cap.style.transform = 'translateY(' + ((1 - c) * 18).toFixed(1) + 'px)'; }
+    if (r.step) r.step.style.opacity = kit.eo(kit.seg(t, 0, 0.5));
+  };
+  W.show = (kit, el, t, a, b) => { const v = kit.eo(kit.seg(t, a, a + 0.4)) * (b === undefined ? 1 : 1 - kit.seg(t, b, b + 0.4)); el.style.opacity = v; return v; };
+  W.pulse = (kit, el, t, a, b) => { const on = t >= a && t <= b ? 1 : 0, ph = ((t - a) % 1.4) / 1.4; el.style.opacity = on * (1 - ph) * kit.eo(kit.seg(t, a, a + 0.3)); el.style.transform = 'translate(-50%,-50%) scale(' + (0.7 + 0.9 * ph).toFixed(3) + ')'; };
+  // a run graph inside a laptop screen rect (global coordinates)
+  W.plot = (g, curves) => D.graph({ x: g.x, y: g.y, w: g.w, h: g.h, curves: curves, text: false });
+  W.curveEnd = (g, k, f) => { const L = g.x + 70, R = g.x + g.w - 30, B = g.y + g.h - 60, T = g.y + 30; return [L + f * (R - L), B - D.absorb(k, f) * (B - T)]; };
+  W.axes = (g) => '<p class="axl" style="left:' + (g.x + 70) + 'px;top:' + (g.y + 2) + 'px">Absorbance</p><p class="axl" style="left:' + (g.x + g.w - 150) + 'px;top:' + (g.y + g.h - 40) + 'px">Time (s)</p>';
+  W.screenOf = (X, lw, lh) => { const r = D.laptopScreen({ w: lw, h: lh }); return { x: X + r.x, y: BY + r.y, w: r.w, h: r.h }; };
+
+  // Steps that repeat: a syringe filling a cuvette on the bench
+  W.fillScene = function (o) {
+    return {
+      init(kit) {
+        const X = 960, s = 1.35;
+        this.r = W.build(kit, { id: o.id, step: o.step, cap: o.cap, focus: '960px 560px', html: W.pill(o.id + '-tag', X + 210, 300, o.label, o.color) });
+        Object.assign(this, { X: X, s: s, top: BY - 188 * s, tag: this.r.q('.' + o.id + '-tag') });
+      },
+      render(t, kit) {
+        W.frame(kit, this.r, t);
+        const inn = kit.eo(kit.seg(t, 0.3, 1.2)), out = kit.ei(kit.seg(t, 4.7, 5.4)), give = kit.eio(kit.seg(t, 1.6, 4.3));
+        const sy = this.top + 10 - 560 * (1 - inn) - 760 * out;
+        this.r.dyn.innerHTML = at(this.X, BY, this.s, D.cuvette({ mL: o.mL * give, color: o.liq })) + at(this.X, sy, this.s, D.syringe({ mL: o.mL * (1 - give), color: o.liq, text: false }));
+        W.show(kit, this.tag, t, 0.8, 4.7);
+      },
+    };
+  };
+  // Steps that repeat: slide the cover open, turn the cuvette so a clear side faces the arrow, lower it in
+  W.topCard = (cls, left, top, w) => '<div class="tcard ' + cls + '" style="left:' + left + 'px;top:' + top + 'px;width:' + w + 'px"><p class="tlab">Looking down into the slot</p>' +
+    '<svg viewBox="-190 -180 380 360" style="display:block;width:100%;height:auto">' + D.slotTopView({}) + '</svg>' +
+    '<p class="tok">Clear side faces the arrow</p><p class="tlab">Ridged sides face front and back</p></div>';
+  W.insertScene = function (o) {
+    return {
+      init(kit) {
+        const X = 640, s = 3.1;
+        const ar = W.spot(X, s, 'arrow'), M = D.colorimeterMap, la = M(120, 60, 14), lb = M(205, 60, 14);
+        this.r = W.build(kit, { id: o.id, step: o.step, cap: o.cap, focus: X + 'px 620px',
+          html: W.panel(X, s) + W.ring(o.id + '-ring', ar[0], ar[1], 110, 76) + W.topCard(o.id + '-card', 1320, 150, 520) +
+            W.pill(o.id + '-open', 1580, 875, 'Slide the cover open', '#E8590C') + W.pill(o.id + '-tag', 1580, 875, o.label, '#1f3b5c') +
+            (o.close ? W.pill(o.id + '-shut', 1580, 875, 'Slide the cover closed', '#E8590C') : '') });
+        Object.assign(this, { X: X, s: s, ring: this.r.q('.' + o.id + '-ring'), card: this.r.q('.' + o.id + '-card'), open: this.r.q('.' + o.id + '-open'), tag: this.r.q('.' + o.id + '-tag'), shut: this.r.q('.' + o.id + '-shut') });
+      },
+      render(t, kit) {
+        W.frame(kit, this.r, t);
+        const lid = o.close ? kit.eio(kit.seg(t, 0.4, 1.5)) * (1 - kit.eio(kit.seg(t, 6.3, 7.3))) : kit.eio(kit.seg(t, 0.4, 1.5));
+        const show = kit.eo(kit.seg(t, 1.6, 2.2)), lift = 220 * (1 - kit.eio(kit.seg(t, 3.6, 5.6)));
+        let d = W.meter(this.X, this.s, { lid: lid, cuv: t > 1.6 ? { mL: o.mL, color: o.liq || D.LIQ.premix, lift: lift + 120 * (1 - show) } : null });
+        this.r.dyn.innerHTML = d;
+        W.show(kit, this.open, t, 0.1, 1.8);
+        W.show(kit, this.tag, t, 2.0, o.close ? 6.0 : undefined);
+        if (this.shut) W.show(kit, this.shut, t, 6.1);
+        W.show(kit, this.card, t, 2.0);
+        W.pulse(kit, this.ring, t, 2.4, 5.4);
+      },
+    };
+  };
+  // A title card that plays for the first cfg.lead seconds of a scene, then dissolves into it
+  W.withTitle = function (cfg, inner) {
+    return {
+      init(kit) {
+        inner.init.call(inner, kit);
+        const id = cfg.id;
+        this.ov = kit.h('<div class="cam ' + id + '-ov" style="z-index:5"><div class="ground"><svg class="art" viewBox="0 0 1920 1080">' + D.room({ benchY: BY }) + cfg.art + '</svg>' +
+          '<div class="tr-card ' + id + '-card"><p class="tr-kick">' + cfg.kick + '</p><h2 class="tr-title ' + id + '-title">' + cfg.title + '</h2><div class="tr-chips">' +
+          cfg.chips.map((c) => '<p class="tr-chip ' + id + '-chip">' + c + '</p>').join('') + '</div><p class="tr-note ' + id + '-note">' + cfg.note + '</p></div></div></div>');
+        kit.stage.append(this.ov);
+        const q = (sel) => kit.stage.querySelector(sel);
+        Object.assign(this, { card: q('.' + id + '-card'), title: q('.' + id + '-title'), note: q('.' + id + '-note'), chips: Array.from(kit.stage.querySelectorAll('.' + id + '-chip')) });
+      },
+      render(t, kit) {
+        const L = cfg.lead;
+        this.ov.style.opacity = 1 - kit.seg(t, L - 0.5, L);
+        this.ov.style.visibility = t > L ? 'hidden' : 'visible';
+        if (t <= L) {
+          const c = kit.eo(kit.seg(t, 0, 0.6));
+          this.card.style.opacity = c; this.card.style.transform = 'translateX(' + ((1 - c) * -40).toFixed(1) + 'px)';
+          kit.TextFx.fadeFromRight(this.title, t, 0.2);
+          this.chips.forEach((el, i) => { const p = kit.eob(kit.seg(t, 0.9 + i * 0.35, 1.4 + i * 0.35), 1.6); el.style.opacity = Math.min(1, kit.seg(t, 0.9 + i * 0.35, 1.2 + i * 0.35)); el.style.transform = 'scale(' + (0.6 + 0.4 * p).toFixed(3) + ')'; });
+          this.note.style.opacity = kit.eo(kit.seg(t, 2.0, 2.6));
+        }
+        inner.render.call(inner, Math.max(0, t - L), kit);
+      },
+    };
+  };
+  return W;
+})();
+
+</script>
+<script>
+(function(){
+const SCENES=[{"id": "intro", "dur": 6, "name": "Lab day"}, {"id": "reaction", "dur": 8, "name": "The reaction"}, {"id": "kit", "dur": 8, "name": "Your set"}, {"id": "app", "dur": 7, "name": "Software"}, {"id": "cal-fill", "dur": 7, "name": "BLANK"}, {"id": "cal-insert", "dur": 9, "name": "Into the slot"}, {"id": "cal-zero", "dur": 7, "name": "Press Cal"}, {"id": "i1-premix", "dur": 11, "name": "Premix"}, {"id": "i1-insert", "dur": 9, "name": "Cuvette in"}, {"id": "i1-enzyme", "dur": 7, "name": "Enzyme"}, {"id": "i1-collect", "dur": 8, "name": "Collect"}, {"id": "i1-repeat", "dur": 8, "name": "Repeat"}, {"id": "inv2", "dur": 12, "name": "pH"}, {"id": "i3-prep", "dur": 10, "name": "Two tubes"}, {"id": "i3-bath", "dur": 7, "name": "The bath"}, {"id": "i3-pour", "dur": 6, "name": "Pour"}, {"id": "i3-enzyme", "dur": 7, "name": "Enzyme in"}, {"id": "i4-enzyme", "dur": 10, "name": "Two cuvettes"}, {"id": "i4-inhib", "dur": 7, "name": "Inhibitors"}, {"id": "i4-wait", "dur": 5, "name": "Wait"}, {"id": "i4-h2o2", "dur": 8, "name": "H2O2"}, {"id": "wrap", "dur": 8, "name": "Bench rules"}];
+const MODS={"intro": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('intro', {\n  init(kit) {\n    const g = W.screenOf(1540, 520, 340);\n    const tubes = [['#2f6fd1', .55], ['#2f6fd1', .25], ['#2f6fd1', .25], ['#e9ecef', .3]].map((c, i) => at(330 + i * 95, BY - 10, 1.15, D.tube({ cap: c[0], frac: c[1], h: 250, label: 'x', text: false }))).join('');\n    this.r = W.build(kit, { id: 'intro', cap: 'What your group will do on lab day', focus: '960px 600px',\n      back: at(472, BY, 1, D.rack({ w: 440 })) + tubes + at(472, BY, 1, D.rackFront({ w: 440 })) + W.meter(960, 1.8, { lid: 0, cuv: { mL: 3, color: D.react(0.6) } }) +\n        at(1540, BY, 1, D.laptop({ w: 520, h: 340 })) + W.plot(g, [{ k: 2, color: '#6b3fa0' }, { k: 1, color: '#b5541a' }, { k: 0.5, color: '#3a4450' }]),\n      html: '<div class=\"words\" style=\"left:96px;top:96px;width:1080px\"><p class=\"kick intro-kick\">AP Biology pre-lab</p><h1 class=\"line intro-title\" style=\"font-size:118px\">Peroxidase lab day</h1></div>' + W.panel(960, 1.8) });\n    this.title = this.r.q('.intro-title'); this.kick = this.r.q('.intro-kick');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    kit.TextFx.fadeFromRight(this.title, t, -1.2);\n    this.kick.style.opacity = kit.eo(kit.seg(t, -1.4, -0.8));\n  },\n});\n", "reaction": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('reaction', {\n  init(kit) {\n    this.r = W.build(kit, { id: 'reaction', cap: 'Peroxidase + H\u2082O\u2082 turns clear guaiacol brown', focus: '960px 520px',\n      html: W.pill('re-a', 1340, 560, 'Colorless guaiacol', '#55606b') + W.pill('re-b', 1340, 560, 'Brown tetraguaiacol', '#7a3a0a') + W.pill('re-e', 1220, 250, '+ 500 \u00b5L enzyme', '#a07a00') });\n    this.a = this.r.q('.re-a'); this.b = this.r.q('.re-b'); this.e = this.r.q('.re-e');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const s = 2.6, fall = kit.ei(kit.seg(t, 0.8, 1.5));\n    const lvl = 2.5 + 0.5 * kit.eo(kit.seg(t, 1.45, 1.8)), b = kit.eio(kit.seg(t, 1.8, 6.5));\n    const liqTop = BY - s * (10 + lvl * 42);\n    let d = at(960, BY, s, D.cuvette({ mL: lvl, color: D.react(b * 0.95) }));\n    if (t < 1.55) d += '<ellipse cx=\"972\" cy=\"' + kit.lerp(250, liqTop, fall).toFixed(1) + '\" rx=\"13\" ry=\"17\" fill=\"' + D.LIQ.enzyme + '\" stroke=\"#b9a35a\" stroke-width=\"2\"/>';\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.e, t, 0.3, 1.7);\n    this.a.style.opacity = kit.eo(kit.seg(t, 0.4, 0.9)) * (1 - kit.seg(t, 3.6, 4.2));\n    this.b.style.opacity = kit.eo(kit.seg(t, 4.0, 4.6));\n  },\n});\n", "kit": "const D = W.D, at = W.at, BY = W.BY;\nconst TUBES = [['#2f6fd1', 0.55, 'pH 7', '#2f6fd1'], ['#2f6fd1', 0.25, 'pH 3', '#2f6fd1'], ['#2f6fd1', 0.25, 'pH 10', '#2f6fd1'], ['#e9ecef', 0.3, 'BLANK', '#55606b'], ['#f08c2e', 0.2, 'INH 1', '#d96a10'], ['#f08c2e', 0.2, 'INH 2', '#d96a10'], ['#d6453d', 0.12, 'H\u2082O\u2082', '#c23b33']];\nkit.scene('kit', {\n  init(kit) {\n    this.xs = TUBES.map((_, i) => 330 + i * 100);\n    this.r = W.build(kit, { id: 'kit', cap: 'Check tubes, enzymes, syringes, micropipette, tips', focus: '960px 560px',\n      back: at(630, BY, 1, D.rack({ w: 720 })),\n      front: at(630, BY, 1, D.rackFront({ w: 720 })) +\n        '<g class=\"kit-ice\">' + at(1290, BY, 1.1, at(-60, -40, 1, D.tube({ cap: '#f2c230', color: D.LIQ.enzyme, frac: 0.3, h: 210, w: 38, label: 'x', text: false })) + at(10, -60, 1, D.micro({ frac: 0.35 })) + at(62, -60, 1, D.micro({ frac: 0.35, cap: '#e0a10e' })) + D.icebucket() + D.ice()) + '</g>' +\n        '<g class=\"kit-cup\">' + [-12, -8, -3, 3, 8, 12].map((a, i) => at(1530 + i * 9, BY - 50, 0.8, D.syringe({ text: false }), a)).join('') + '<path d=\"M1488 ' + (BY - 220) + ' H1612 L1602 ' + BY + ' H1498 Z\" fill=\"#e4ebf0\" fill-opacity=\".55\" stroke=\"#7a8b98\"/></g>' +\n        '<g class=\"kit-pip\">' + at(1810, BY - 40, 0.78, D.pipette({ text: false })) + '<rect x=\"1782\" y=\"' + (BY - 40) + '\" width=\"56\" height=\"40\" rx=\"6\" fill=\"#9aa3ac\"/>' + at(1690, BY, 1.0, D.tipbox()) + '</g>',\n      html: TUBES.map((d, i) => W.pill('kit-tag', this.xs[i], (i < 4 ? 540 : 600) - (i % 2) * 70, d[2], d[3])).join('') + W.pill('kit-itag', 1290, 620, 'Enzymes on ice', '#1f3b5c') + W.pill('kit-ptag', 1660, 470, 'Micropipette and tips', '#1f3b5c') });\n    this.tags = Array.from(kit.stage.querySelectorAll('.kit-tag'));\n    const q = this.r.q;\n    Object.assign(this, { ice: q('.kit-ice'), cup: q('.kit-cup'), pip: q('.kit-pip'), itag: q('.kit-itag'), ptag: q('.kit-ptag') });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    let d = '';\n    TUBES.forEach((c, i) => {\n      const t0 = 0.3 + i * 0.35, p = kit.seg(t, t0, t0 + 0.5);\n      if (p <= 0) return;\n      d += '<g opacity=\"' + Math.min(1, p * 3).toFixed(2) + '\">' + at(this.xs[i], BY - 10 - 120 * (1 - kit.eob(p, 1.3)), 1.1, D.tube({ cap: c[0], frac: c[1], h: i < 4 ? 260 : 210, w: 44, label: 'x', text: false })) + '</g>';\n    });\n    this.r.dyn.innerHTML = d;\n    this.tags.forEach((el, i) => W.show(kit, el, t, 0.6 + i * 0.35));\n    W.show(kit, this.ice, t, 3.0); W.show(kit, this.itag, t, 3.3);\n    W.show(kit, this.cup, t, 4.2); W.show(kit, this.pip, t, 4.8); W.show(kit, this.ptag, t, 5.1);\n  },\n});\n", "app": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('app', {\n  init(kit) {\n    const LX = 1230, lw = 1060, lh = 650, g = W.screenOf(LX, lw, lh), CX = 330, cs = 2.0;\n    const bt = W.spot(CX, cs, 'power');\n    Object.assign(this, { CX: CX, cs: cs });\n    kit.css('.app-row{display:flex;justify-content:space-between;gap:20px;margin:0;padding:14px 26px;border-radius:12px;background:#ffffff;border:2px solid #dde3e8;font-size:34px;color:#3a4450}.app-row b{color:#1d5fa8}');\n    this.r = W.build(kit, { id: 'app', cap: 'Power on, then connect in Google Chrome only', focus: '960px 560px',\n      back: at(LX, BY, 1, D.laptop({ w: lw, h: lh })),\n      html: W.panel(CX, cs) + W.ring('app-ring', bt[0], bt[1], 80, 54) + W.pill('app-on', CX, 420, 'Power on', '#1f3b5c') + W.pill('app-chrome', LX, 210, 'Google Chrome, not Safari', '#B3361C') +\n        '<div style=\"position:absolute;left:' + (g.x + 24) + 'px;top:' + (g.y + 22) + 'px;width:' + (g.w - 48) + 'px;box-sizing:border-box;padding:12px 26px;border-radius:30px;background:#ffffff;border:2px solid #cfd6dc;font-size:32px;color:#3a4450\"><span class=\"app-url\" style=\"display:inline-block\">graphicalanalysis.app</span></div>' +\n        '<div class=\"words\" style=\"left:' + (g.x + 24) + 'px;top:' + (g.y + 112) + 'px;width:' + (g.w - 48) + 'px;gap:14px\"><p class=\"app-row\"><span>Sensor</span><b>Wireless \u00b7 ID on its label</b></p><p class=\"app-row\"><span>Rate</span><b>0.5 samples/s</b></p><p class=\"app-row\"><span>End collection</span><b>After 150 s</b></p><p class=\"app-row\"><span>File</span><b>Save As\u2026 after each run</b></p></div>' });\n    const q = this.r.q;\n    Object.assign(this, { url: q('.app-url'), ring: q('.app-ring'), on: q('.app-on'), chrome: q('.app-chrome'), rows: Array.from(kit.stage.querySelectorAll('.app-row')) });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const live = t > 0.9, blink = live && t < 3.2 && Math.floor((t - 0.9) * 2) % 2 === 0;\n    this.r.dyn.innerHTML = W.meter(this.CX, this.cs, { lid: 0, batt: live ? undefined : false, wl: live ? undefined : false, bt: !live ? false : (t < 3.2 ? (blink ? '#5aa9ff' : '#24323c') : '#5aa9ff') });\n    W.pulse(kit, this.ring, t, 0.2, 1.6);\n    W.show(kit, this.on, t, 0.2, 2.2);\n    W.show(kit, this.chrome, t, 1.2);\n    this.url.style.clipPath = 'inset(0 ' + ((1 - kit.eio(kit.seg(t, 1.4, 2.4))) * 100).toFixed(1) + '% 0 0)';\n    this.rows.forEach((el, i) => { const p = kit.eo(kit.seg(t, 2.6 + i * 0.8, 3.1 + i * 0.8)); el.style.opacity = p; el.style.transform = 'translateX(' + ((1 - p) * 30).toFixed(1) + 'px)'; });\n  },\n});\n", "cal-fill": "kit.scene('cal-fill', W.fillScene({ id: 'cal-fill', step: 'Calibrate: step 1 of 3', cap: 'Fill a clean cuvette with 3.0 mL of BLANK', mL: 3.0, label: '3.0 mL BLANK', color: '#1f3b5c', liq: W.D.LIQ.clear }));\n", "cal-insert": "kit.scene('cal-insert', W.insertScene({ id: 'cal-insert', step: 'Calibrate: step 2 of 3', cap: 'Open the cover, clear side to the arrow, lower it in', mL: 3.0, liq: W.D.LIQ.clear, close: true, label: 'Lower it straight down' }));\n", "cal-zero": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('cal-zero', {\n  init(kit) {\n    const X = 760, s = 3.4, cal = W.spot(X, s, 'cal');\n    this.X = X; this.s = s;\n    this.r = W.build(kit, { id: 'cal-zero', step: 'Calibrate: step 3 of 3', cap: '470 nm light on: press Cal once. Laptop reads 0.000', focus: X + 'px 640px',\n      html: W.readout('cz-read', X, s) + W.ring('cz-ring', cal[0], cal[1], 130, 80) + W.pill('cz-warn', 1500, 300, 'Never press Cal again', '#B3361C') });\n    this.read = this.r.q('.cz-read'); this.ring = this.r.q('.cz-ring'); this.warn = this.r.q('.cz-warn');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const pressed = t > 2.0 && t < 2.35;\n    const blink = t > 2.1 && t < 3.6 && Math.floor((t - 2.1) * 3) % 2 === 0;\n    this.r.dyn.innerHTML = W.meter(this.X, this.s, { lid: 0, cuv: { mL: 3, color: D.LIQ.clear }, calPressed: pressed, wl: blink ? '#5a2a22' : '#ff5a3c' });\n    this.read.textContent = t < 3.6 ? '0.087' : '0.000';\n    W.pulse(kit, this.ring, t, 0.6, 2.4);\n    W.show(kit, this.warn, t, 4.0);\n  },\n});\n", "i1-premix": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i1-premix', W.withTitle({ id: 'tr1', lead: 4, art: at(1520, BY, 2.0, D.icebucket()) + at(1520, BY, 2.0, at(-50, -50, 1, D.micro({ frac: 0.25, cap: '#f2d36b' })) + at(0, -60, 1, D.micro({ frac: 0.35 })) + at(50, -50, 1, D.micro({ frac: 0.45, cap: '#e0a10e' })) + D.ice()), kick: \"Investigation 1\", title: \"Enzyme concentration\", chips: [\"1\u00d7 enzyme\", \"\u00bd\u00d7 enzyme\", \"2\u00d7 enzyme\"], note: \"pH 7 premix at room temperature. Trial 1 (1\u00d7) is reused in Investigations 2, 3 and 4.\" }, W.fillScene({ id: 'i1-premix', step: 'Investigation 1: step 1 of 5', cap: '2.5 mL of pH 7 PREMIX into a clean cuvette', mL: 2.5, label: '2.5 mL pH 7 PREMIX', color: '#2f6fd1', liq: W.D.LIQ.premix })));\n", "i1-insert": "kit.scene('i1-insert', W.insertScene({ id: 'i1-insert', step: 'Investigation 1: step 2 of 5', cap: 'Clear side to the arrow. Leave the cover open.', mL: 2.5, liq: W.D.LIQ.premix, close: false, label: 'Lower it straight down' }));\n", "i1-enzyme": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i1-enzyme', {\n  init(kit) {\n    const X = 820, s = 3.0, st = W.slotTop(X, s);\n    Object.assign(this, { X: X, s: s, tx: st[0], ty: st[1] });\n    this.r = W.build(kit, { id: 'i1-enzyme', step: 'Investigation 1: step 3 of 5', cap: 'Add 500 \u00b5L of 1\u00d7 enzyme, then mix gently', focus: st[0] + 'px 440px',\n      html: W.readout('ie-read', X, s) + W.pill('ie-tag', st[0] + 420, 300, '500 \u00b5L 1\u00d7 ENZYME', '#a07a00') });\n    this.tag = this.r.q('.ie-tag');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const down = kit.eo(kit.seg(t, 0.4, 1.4)), up = kit.ei(kit.seg(t, 3.4, 4.2)), press = kit.eio(kit.seg(t, 1.9, 2.7));\n    const py = this.ty + 14 - 380 * (1 - down) - 560 * up;\n    this.r.dyn.innerHTML = W.meter(this.X, this.s, { lid: 1, cuv: { mL: 2.5 + 0.5 * press, color: D.LIQ.premix } }) + at(this.tx, py, 0.85, D.pipette({ fill: 0.75 * (1 - press), press: press, text: false }));\n    W.show(kit, this.tag, t, 0.6, 4.6);\n  },\n});\n", "i1-collect": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i1-collect', {\n  init(kit) {\n    const g = W.screenOf(1350, 820, 540);\n    Object.assign(this, { g: g, X: 440, s: 2.3 });\n    this.r = W.build(kit, { id: 'i1-collect', step: 'Investigation 1: step 4 of 5', cap: 'Close the lid and click Collect right away', focus: '960px 520px',\n      back: at(1350, BY, 1, D.laptop({ w: 820, h: 540 })),\n      html: W.readout('ic-read', 440, 2.3, { card: false }) + W.axes(g) + W.pill('ic-tag', 1350, 260, 'Click Collect now', '#E8590C') });\n    this.tag = this.r.q('.ic-tag');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const lid = 1 - kit.eio(kit.seg(t, 0.5, 1.2)), f = kit.seg(t, 1.6, 7.6), a = D.absorb(1, f);\n    this.r.dyn.innerHTML = W.meter(this.X, this.s, { lid: lid, cuv: { mL: 3, color: D.react(a / 0.95) } }) + W.plot(this.g, [{ k: 1, color: '#b5541a', frac: Math.max(0.002, f) }]);\n    W.show(kit, this.tag, t, 1.2, 3.4);\n  },\n});\n", "i1-repeat": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i1-repeat', {\n  init(kit) {\n    const g = W.screenOf(960, 1100, 660), e = (k) => W.curveEnd(g, k, 1);\n    this.g = g;\n    this.r = W.build(kit, { id: 'i1-repeat', step: 'Investigation 1: step 5 of 5', cap: 'Save, rinse, repeat with \u00bd\u00d7 and 2\u00d7 enzyme', focus: '960px 460px',\n      back: at(960, BY, 1, D.laptop({ w: 1100, h: 660 })),\n      html: W.axes(g) });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const f2 = kit.seg(t, 0.8, 3.4), f3 = kit.seg(t, 3.8, 6.4), cs = [{ k: 1, color: '#b5541a' }];\n    if (f2 > 0) cs.push({ k: 0.5, color: '#3a4450', frac: f2 });\n    if (f3 > 0) cs.push({ k: 2, color: '#6b3fa0', frac: f3 });\n    this.r.dyn.innerHTML = W.plot(this.g, cs);\n  },\n});\n", "inv2": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('inv2', W.withTitle({ id: 'tr2', lead: 4, art: at(1520, BY, 1.35, D.rack({ w: 420 })) + [0, 1, 2].map((i) => at(1360 + i * 160, BY - 10, 1.6, D.tube({ cap: '#2f6fd1', frac: 0.3, h: 260, label: 'x', text: false }))).join('') + at(1520, BY, 1.35, D.rackFront({ w: 420 })), kick: \"Investigation 2\", title: \"pH\", chips: [\"pH 3\", \"pH 10\"], note: \"pH 7 is Investigation 1, Trial 1. Do not repeat it.\" }, {\n  init(kit) {\n    const g = W.screenOf(1300, 900, 580), e = (k) => W.curveEnd(g, k, 1);\n    this.g = g;\n    this.r = W.build(kit, { id: 'inv2', step: 'Investigation 2: pH', cap: 'Repeat with pH 3 and pH 10. pH 7 = Inv 1 Trial 1.', focus: '960px 520px',\n      back: at(1300, BY, 1, D.laptop({ w: 900, h: 580 })),\n      html: W.axes(g) + W.pill('i2-t3', 280, 510, 'pH 3', '#2f6fd1') + W.pill('i2-t7', 420, 440, 'pH 7', '#6b7c8a') + W.pill('i2-t10', 560, 510, 'pH 10', '#2f6fd1') + W.pill('i2-re', 420, 360, 'Re-use Inv 1', '#5E3A92') });\n    const q = this.r.q;\n    Object.assign(this, { re: q('.i2-re') });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const u3 = kit.seg(t, 0.4, 0.8) * (1 - kit.seg(t, 3.2, 3.6)), u10 = kit.seg(t, 3.4, 3.8) * (1 - kit.seg(t, 6.2, 6.6));\n    const f3 = kit.seg(t, 0.9, 3.2), f10 = kit.seg(t, 3.9, 6.2), f7 = kit.eo(kit.seg(t, 6.3, 7.0));\n    const tube = (x, lift, op) => '<g opacity=\"' + op.toFixed(2) + '\">' + at(x, BY - 10 - 44 * kit.eob(lift, 1.3), 1.25, D.tube({ cap: '#2f6fd1', frac: 0.3, h: 260, label: 'x', text: false })) + '</g>';\n    let d = tube(280, u3, 0.6 + 0.4 * u3) + tube(420, 0, 0.45) + tube(560, u10, 0.6 + 0.4 * u10);\n    const cs = [];\n    if (f7 > 0) cs.push({ k: 1, color: '#b5541a', dash: true, frac: f7 });\n    if (f3 > 0) cs.push({ k: 0.25, color: '#3a4450', frac: f3 });\n    if (f10 > 0) cs.push({ k: 0.6, color: '#6b3fa0', frac: f10 });\n    d += W.plot(this.g, cs);\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.re, t, 6.3);\n  },\n}));\n", "i3-prep": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i3-prep', W.withTitle({ id: 'tr3', lead: 4, art: at(1450, BY, 1.45, D.waterbath({})) + at(1450, BY, 1.45, at(-60, -90, 1, D.testtube({ frac: 0.35 })) + at(70, -150, 1, D.micro({ frac: 0.45 }))) + at(1450, BY, 1.45, D.waterbathBody({ text: false })), kick: \"Investigation 3\", title: \"Temperature\", chips: [\"Your assigned bath\"], note: \"0, 10, 37, 60 or 100 \u00b0C. Room temperature is Investigation 1, Trial 1.\" }, {\n  init(kit) {\n    this.r = W.build(kit, { id: 'i3-prep', step: 'Investigation 3: step 1 of 3', cap: 'Premix in the test tube, enzyme in the microtube', focus: '960px 560px',\n      back: '<rect x=\"720\" y=\"' + (BY - 14) + '\" width=\"120\" height=\"14\" rx=\"5\" fill=\"#9aa3ac\"/>',\n      html: W.pill('ip-a', 780, 440, '2.5 mL pH 7 PREMIX', '#2f6fd1') + W.pill('ip-b', 1250, 590, '500 \u00b5L 1\u00d7 ENZYME', '#a07a00') });\n    this.a = this.r.q('.ip-a'); this.b = this.r.q('.ip-b');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const f = kit.eio(kit.seg(t, 0.5, 2.0)), m = kit.seg(t, 2.3, 2.9);\n    let d = at(780, BY - 8, 2.0, D.testtube({ frac: 0.35 * f }));\n    if (m > 0) d += '<g opacity=\"' + Math.min(1, m * 2).toFixed(2) + '\">' + at(1200, BY - 60 * (1 - kit.eob(m, 1.3)), 2.2, D.micro({ frac: 0.45 })) + '</g>';\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.a, t, 0.8); W.show(kit, this.b, t, 2.8);\n  },\n}));\n", "i3-bath": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i3-bath', {\n  init(kit) {\n    const X = 820, s = 1.6, ts = 1.6, TX = 1560;\n    this.r = W.build(kit, { id: 'i3-bath', step: 'Investigation 3: step 2 of 3', cap: 'Both tubes in your assigned bath for 3 minutes', focus: '960px 560px',\n      back: at(X, BY, s, D.waterbath({})),\n      front: at(X, BY, s, D.waterbathBody({ text: false })) + at(TX, BY, ts, D.timer({ text: false })),\n      html: '<p class=\"digits\" style=\"left:' + (X - 200 * s) + 'px;top:' + (BY - 150 * s) + 'px;width:' + (160 * s) + 'px;font-size:' + Math.round(26 * s) + 'px;color:#ff6a3d\">37.0 \u00b0C</p>' +\n        '<p class=\"digits ib-clock\" style=\"left:' + (TX - 56 * ts) + 'px;top:' + (BY - 90 * ts) + 'px;width:' + (112 * ts) + 'px;font-size:' + Math.round(32 * ts) + 'px;color:#7cf29a\">3:00</p>' + W.pill('ib-tag', X, 330, 'Your assigned temperature', '#1f3b5c') });\n    Object.assign(this, { X: X, s: s, clock: this.r.q('.ib-clock'), tag: this.r.q('.ib-tag') });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const dn = kit.eio(kit.seg(t, 0.5, 1.6)), s = this.s;\n    this.r.dyn.innerHTML = at(this.X - 60 * s, BY - s * (90 + 190 * (1 - dn)), s, D.testtube({ frac: 0.35 })) + at(this.X + 70 * s, BY - s * (150 + 160 * (1 - dn)), s, D.micro({ frac: 0.45 }));\n    const left = Math.max(0, 180 - 180 * kit.seg(t, 2.0, 6.2));\n    this.clock.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');\n    W.show(kit, this.tag, t, 0.4);\n  },\n});\n", "i3-pour": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i3-pour', {\n  init(kit) {\n    this.r = W.build(kit, { id: 'i3-pour', step: 'Investigation 3: step 3 of 3', cap: 'Quickly pour the premix into a clean cuvette', focus: '960px 520px' });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const s = 1.8, top = BY - 188 * s, cx = 966, cy = top - 30;\n    const tilt = W.key(kit, t, [[0.3, 35], [1.3, 112], [3.8, 112], [4.6, 50]]);\n    const mx = W.key(kit, t, [[0.3, cx - 160], [1.3, cx], [3.8, cx], [4.6, cx - 200]]), my = W.key(kit, t, [[0.3, cy - 120], [1.3, cy], [3.8, cy], [4.6, cy - 160]]);\n    const pour = kit.seg(t, 1.5, 3.6), r = tilt * Math.PI / 180, len = 200 * 1.3;\n    let d = at(960, BY, s, D.cuvette({ mL: 2.5 * kit.eio(pour), color: D.LIQ.premix }));\n    if (pour > 0 && pour < 1) d += '<path d=\"M' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' C' + (mx + 4).toFixed(1) + ' ' + (my + 40).toFixed(1) + ' ' + (mx - 2).toFixed(1) + ' ' + (my + 90).toFixed(1) + ' ' + mx.toFixed(1) + ' ' + (top + 120).toFixed(1) + '\" stroke=\"#d7e3ea\" stroke-width=\"8\" stroke-linecap=\"round\" fill=\"none\"/>';\n    d += at(mx - len * Math.sin(r), my + len * Math.cos(r), 1.3, D.testtube({ frac: 0.35 * (1 - pour) }), tilt);\n    this.r.dyn.innerHTML = d;\n  },\n});\n", "i3-enzyme": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i3-enzyme', {\n  init(kit) {\n    const X = 760, s = 3.0, st = W.slotTop(X, s);\n    Object.assign(this, { X: X, s: s, tx: st[0], ty: st[1] });\n    this.r = W.build(kit, { id: 'i3-enzyme', step: 'Investigation 3: step 3 of 3', cap: 'Add all the enzyme, close the lid, Collect', focus: st[0] + 'px 460px',\n      html: W.readout('i3e-read', X, s) + W.pill('i3e-tag', 1260, 250, 'Add your rate: tinyurl.com/borishenzyme', '#5E3A92') });\n    this.read = this.r.q('.i3e-read'); this.tag = this.r.q('.i3e-tag');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const tilt = W.key(kit, t, [[0.3, 30], [1.2, 120], [2.8, 120], [3.4, 40]]);\n    const mx = W.key(kit, t, [[0.3, this.tx - 140], [1.2, this.tx + 6], [2.8, this.tx + 6], [3.4, this.tx - 160]]), my = W.key(kit, t, [[0.3, this.ty - 180], [1.2, this.ty - 36], [2.8, this.ty - 36], [3.4, this.ty - 220]]);\n    const pour = kit.seg(t, 1.3, 2.7), r = tilt * Math.PI / 180, len = 106 * 1.6;\n    const lid = 1 - kit.eio(kit.seg(t, 3.4, 4.0)), run = kit.seg(t, 4.2, 7.0), a = D.absorb(1, run);\n    let d = W.meter(this.X, this.s, { lid: lid, cuv: { mL: 2.5 + 0.5 * pour, color: D.react(a / 0.95) } });\n    if (pour > 0 && pour < 1) d += '<path d=\"M' + mx.toFixed(1) + ' ' + my.toFixed(1) + ' L' + mx.toFixed(1) + ' ' + (this.ty + 10).toFixed(1) + '\" stroke=\"' + D.LIQ.enzyme + '\" stroke-width=\"7\" stroke-linecap=\"round\"/>';\n    if (t < 3.6) d += '<g opacity=\"' + (1 - kit.seg(t, 3.2, 3.6)).toFixed(2) + '\">' + at(mx - len * Math.sin(r), my + len * Math.cos(r), 1.6, D.micro({ frac: 0.45 * (1 - pour) }), tilt) + '</g>';\n    this.r.dyn.innerHTML = d;\n    this.read.textContent = a.toFixed(3);\n    W.show(kit, this.tag, t, 4.6);\n  },\n});\n", "i4-enzyme": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i4-enzyme', W.withTitle({ id: 'tr4', lead: 4, art: at(1400, BY, 2.6, D.cuvette({ mL: 2.5, color: D.LIQ.enzyme })) + at(1680, BY, 2.6, D.cuvette({ mL: 2.5, color: D.LIQ.enzyme })), kick: \"Investigation 4\", title: \"Inhibitors\", chips: [\"Inhibitor #1\", \"Inhibitor #2\"], note: \"Inhibitor goes in before the H\u2082O\u2082. No inhibitor is Investigation 1, Trial 1.\" }, {\n  init(kit) {\n    this.r = W.build(kit, { id: 'i4-enzyme', step: 'Investigation 4: step 1 of 4', cap: '500 \u00b5L of 1\u00d7 enzyme into each of two cuvettes', focus: '960px 520px',\n      html: W.pill('i4e-n1', 700, BY - 150, '#1', '#1f3b5c') + W.pill('i4e-n2', 980, BY - 150, '#2', '#1f3b5c') + W.pill('i4e-tag', 1480, 400, '500 \u00b5L 1\u00d7 ENZYME', '#a07a00') });\n    this.tag = this.r.q('.i4e-tag');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const s = 1.8, top = BY - 188 * s;\n    const visit = (a, b) => { const p = kit.seg(t, a, b); return { on: p > 0 && p < 1, y: top + 14 - 420 * (1 - kit.eo(kit.seg(p, 0, 0.3))) - 560 * kit.ei(kit.seg(p, 0.75, 1)), press: kit.eio(kit.seg(p, 0.35, 0.65)) }; };\n    const A = visit(0.3, 2.4), B = visit(2.6, 4.7);\n    const m1 = 0.5 * kit.eio(kit.seg(t, 0.3 + 0.35 * 2.1, 0.3 + 0.65 * 2.1)), m2 = 0.5 * kit.eio(kit.seg(t, 2.6 + 0.35 * 2.1, 2.6 + 0.65 * 2.1));\n    let d = at(820, BY, s, D.cuvette({ mL: m1, color: D.LIQ.enzyme })) + at(1100, BY, s, D.cuvette({ mL: m2, color: D.LIQ.enzyme }));\n    const P = A.on ? [820, A] : B.on ? [1100, B] : null;\n    if (P) d += at(P[0], P[1].y, 0.8, D.pipette({ fill: 0.75 * (1 - P[1].press), press: P[1].press, text: false }));\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.tag, t, 0.5);\n  },\n}));\n", "i4-inhib": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i4-inhib', {\n  init(kit) {\n    this.r = W.build(kit, { id: 'i4-inhib', step: 'Investigation 4: step 2 of 4', cap: '2.0 mL Inhibitor #1 into #1, #2 into #2', focus: '960px 520px',\n      html: W.pill('i4i-n1', 700, BY - 150, '#1', '#1f3b5c') + W.pill('i4i-n2', 980, BY - 150, '#2', '#1f3b5c') + W.pill('i4i-a', 1480, 400, '2.0 mL INHIBITOR #1', '#d96a10') + W.pill('i4i-b', 1480, 400, '2.0 mL INHIBITOR #2', '#d96a10') });\n    this.a = this.r.q('.i4i-a'); this.b = this.r.q('.i4i-b');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const s = 1.8, top = BY - 188 * s;\n    const visit = (a, b) => { const p = kit.seg(t, a, b); return { on: p > 0 && p < 1, y: top + 10 - 520 * (1 - kit.eo(kit.seg(p, 0, 0.25))) - 760 * kit.ei(kit.seg(p, 0.8, 1)), give: kit.eio(kit.seg(p, 0.3, 0.75)) }; };\n    const A = visit(0.3, 3.2), B = visit(3.5, 6.4);\n    const g1 = kit.eio(kit.seg(t, 0.3 + 0.3 * 2.9, 0.3 + 0.75 * 2.9)), g2 = kit.eio(kit.seg(t, 3.5 + 0.3 * 2.9, 3.5 + 0.75 * 2.9));\n    let d = at(820, BY, s, D.cuvette({ mL: 0.5 + 2 * g1, color: D.LIQ.enzyme })) + at(1100, BY, s, D.cuvette({ mL: 0.5 + 2 * g2, color: D.LIQ.enzyme }));\n    const P = A.on ? [820, A] : B.on ? [1100, B] : null;\n    if (P) d += at(P[0], P[1].y, 1.25, D.syringe({ mL: 2 * (1 - P[1].give), color: D.LIQ.inhibitor, text: false }));\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.a, t, 0.4, 3.2); W.show(kit, this.b, t, 3.6);\n  },\n});\n", "i4-wait": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i4-wait', {\n  init(kit) {\n    const TX = 1480, ts = 1.8;\n    this.r = W.build(kit, { id: 'i4-wait', step: 'Investigation 4: step 3 of 4', cap: 'Wait 2 minutes on the bench. No H\u2082O\u2082 yet.', focus: '1000px 560px',\n      back: at(820, BY, 1.8, D.cuvette({ mL: 2.5, color: D.LIQ.enzyme })) + at(1100, BY, 1.8, D.cuvette({ mL: 2.5, color: D.LIQ.enzyme })) + at(TX, BY, ts, D.timer({ text: false })),\n      html: W.pill('i4w-n1', 700, BY - 150, '#1', '#1f3b5c') + W.pill('i4w-n2', 980, BY - 150, '#2', '#1f3b5c') +\n        '<p class=\"digits i4w-clock\" style=\"left:' + (TX - 56 * ts) + 'px;top:' + (BY - 90 * ts) + 'px;width:' + (112 * ts) + 'px;font-size:' + Math.round(32 * ts) + 'px;color:#7cf29a\">2:00</p>' });\n    this.clock = this.r.q('.i4w-clock');\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const left = Math.max(0, 120 - 120 * kit.seg(t, 0.6, 4.4));\n    this.clock.textContent = Math.floor(left / 60) + ':' + String(Math.floor(left % 60)).padStart(2, '0');\n  },\n});\n", "i4-h2o2": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('i4-h2o2', {\n  init(kit) {\n    const X = 520, s = 2.6, st = W.slotTop(X, s), g = W.screenOf(1400, 700, 460), e = (k) => W.curveEnd(g, k, 1);\n    Object.assign(this, { X: X, s: s, tx: st[0], ty: st[1], g: g });\n    this.r = W.build(kit, { id: 'i4-h2o2', step: 'Investigation 4: step 4 of 4', cap: '#1 in, add 500 \u00b5L H\u2082O\u2082, Collect. Then #2.', focus: '960px 480px',\n      back: at(1400, BY, 1, D.laptop({ w: 700, h: 460 })),\n      html: W.readout('ih-read', X, s, { card: false }) + W.axes(g) + W.pill('ih-tag', st[0] + 330, 260, '500 \u00b5L H\u2082O\u2082', '#c23b33') });\n    const q = this.r.q;\n    Object.assign(this, { tag: q('.ih-tag') });\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    const lift = 220 * (1 - kit.eio(kit.seg(t, 0.3, 1.3)));\n    const down = kit.eo(kit.seg(t, 1.4, 2.0)), press = kit.eio(kit.seg(t, 2.2, 2.8)), up = kit.ei(kit.seg(t, 3.0, 3.6));\n    const lid = 1 - kit.eio(kit.seg(t, 3.6, 4.1));\n    const f0 = kit.eo(kit.seg(t, 4.0, 4.6)), f1 = kit.seg(t, 4.2, 5.8), f2 = kit.seg(t, 6.0, 7.6);\n    const a = t < 6 ? D.absorb(0.5, f1) : D.absorb(0.2, f2);\n    let d = W.meter(this.X, this.s, { lid: lid, cuv: { mL: 2.5 + 0.5 * press, color: D.react(a / 0.95, D.LIQ.enzyme), lift: lift } });\n    if (t > 1.3 && t < 3.7) d += at(this.tx, this.ty + 14 - 380 * (1 - down) - 560 * up, 0.8, D.pipette({ fill: 0.75 * (1 - press), press: press, color: D.LIQ.premix, text: false }));\n    const cs = [];\n    if (f0 > 0) cs.push({ k: 1, color: '#b5541a', dash: true, frac: f0 });\n    if (f1 > 0) cs.push({ k: 0.5, color: '#6b3fa0', frac: f1 });\n    if (f2 > 0) cs.push({ k: 0.2, color: '#3a4450', frac: f2 });\n    d += W.plot(this.g, cs);\n    this.r.dyn.innerHTML = d;\n    W.show(kit, this.tag, t, 1.4, 3.6);\n  },\n});\n", "wrap": "const D = W.D, at = W.at, BY = W.BY;\nkit.scene('wrap', {\n  init(kit) {\n    const g = W.screenOf(1720, 380, 260);\n    this.r = W.build(kit, { id: 'wrap', focus: '1400px 600px',\n      back: W.meter(1390, 1.4, { lid: 0, cuv: { mL: 3, color: D.react(0.6) } }) + at(1720, BY, 1, D.laptop({ w: 380, h: 260 })) + W.plot(g, [{ k: 2, color: '#6b3fa0' }, { k: 1, color: '#b5541a' }, { k: 0.5, color: '#3a4450' }]),\n      html: W.panel(1390, 1.4) + '<div class=\"endcard\"><h2 class=\"wrap-h\">Ready for lab day</h2><p class=\"wrap-r\">1. Save after every run.</p><p class=\"wrap-r\">2. Never press Cal after calibrating.</p><p class=\"wrap-r\">3. No liquid inside the colorimeter.</p><p class=\"wrap-r\">4. Rinse and dry cuvettes between runs.</p><p class=\"wrap-r\">5. Add your Inv 3 rate to the class sheet.</p></div>' });\n    this.h = this.r.q('.wrap-h'); this.rows = Array.from(kit.stage.querySelectorAll('.wrap-r'));\n  },\n  render(t, kit) {\n    W.frame(kit, this.r, t);\n    this.h.style.opacity = kit.eo(kit.seg(t, 0, 0.5));\n    this.rows.forEach((el, i) => { const p = kit.eo(kit.seg(t, 0.5 + i * 0.45, 0.95 + i * 0.45)); el.style.opacity = p; el.style.transform = 'translateX(' + ((1 - p) * 30).toFixed(1) + 'px)'; });\n  },\n});\n"};
+const E={seg:(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))),lerp:(a,b,t)=>a+(b-a)*t,clamp01:x=>Math.max(0,Math.min(1,x)),
+ eo:x=>1-Math.pow(1-x,3),ei:x=>x*x*x,eio:x=>x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2,eob:(x,o)=>{o=o||1.4;const c=o+1;return 1+c*Math.pow(x-1,3)+o*Math.pow(x-1,2)}};
+const stage=document.getElementById('stage'),view=document.getElementById('view');
+let start=0;const items=SCENES.map(s=>{const el=document.createElement('div');el.className='scn';stage.appendChild(el);
+ let def=null;const kit=Object.assign({},E,{stage:el,dur:s.dur,W:1920,H:1080,
+  h:(x)=>{const d=document.createElement('div');d.innerHTML=x;return d.children.length===1?d.firstElementChild:d;},
+  css:(t)=>{const st=document.createElement('style');st.textContent=t;el.appendChild(st);},
+  TextFx:{fadeFromRight:(e,t,t0)=>{const p=E.eo(E.seg(t,t0,t0+.6));e.style.opacity=p;e.style.transform='translateX('+((1-p)*40).toFixed(1)+'px)';}},
+  scene:(i,d)=>{def=d;}});
+ try{new Function('kit',MODS[s.id])(kit);def.init(kit);}catch(e){console.error(s.id,e);}
+ const it={s:s,el:el,def:def,kit:kit,t0:start};start+=s.dur;return it;});
+const TOTAL=start,seek=document.getElementById('seek'),time=document.getElementById('time'),chap=document.getElementById('chap'),play=document.getElementById('play');
+seek.max=TOTAL;let T=0,playing=false,last=0,cur=null;
+const fmt=x=>Math.floor(x/60)+':'+String(Math.floor(x%60)).padStart(2,'0');
+function draw(){const i=Math.max(0,items.findIndex((it,k)=>T<it.t0+it.s.dur||k===items.length-1));const it=items[i];
+ if(cur!==it){if(cur)cur.el.classList.remove('on');it.el.classList.add('on');cur=it;chap.textContent=(i+1)+'. '+it.s.name;}
+ try{it.def&&it.def.render.call(it.def,Math.min(it.s.dur,T-it.t0),it.kit);}catch(e){console.error(e);}
+ seek.value=T;time.textContent=fmt(T)+' / '+fmt(TOTAL);}
+function loop(ts){if(!playing)return;const dt=last?(ts-last)/1000:0;last=ts;T=Math.min(TOTAL,T+dt);if(T>=TOTAL){playing=false;play.textContent='Replay';}draw();if(playing)requestAnimationFrame(loop);}
+function toggle(){if(T>=TOTAL)T=0;playing=!playing;play.textContent=playing?'Pause':'Play';last=0;if(playing)requestAnimationFrame(loop);}
+play.onclick=toggle;seek.oninput=()=>{T=+seek.value;draw();};
+const idx=()=>items.indexOf(cur);
+document.getElementById('prev').onclick=()=>{const i=idx();T=items[Math.max(0,T-cur.t0>1?i:i-1)].t0;draw();};
+document.getElementById('next').onclick=()=>{const i=Math.min(items.length-1,idx()+1);T=items[i].t0;draw();};
+document.getElementById('fs').onclick=()=>{const w=document.getElementById('wrap');(document.fullscreenElement?document.exitFullscreen():w.requestFullscreen&&w.requestFullscreen()).catch&&0;};
+document.addEventListener('keydown',e=>{if(e.code==='Space'){e.preventDefault();toggle();}if(e.code==='ArrowRight')document.getElementById('next').click();if(e.code==='ArrowLeft')document.getElementById('prev').click();});
+function fit(){stage.style.transform='scale('+(view.clientWidth/1920)+')';}
+new ResizeObserver(fit).observe(view);fit();draw();
+})();
+</script></body></html>

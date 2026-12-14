@@ -14,6 +14,14 @@ Independent, single-page HTML simulations. Each simulation has its own public UR
 <iframe src="https://stephenborish.github.io/simulations/transcribe-and-translate.html" title="Transcribe and Translate a Gene" width="100%" height="600" style="border: 0; display: block;" allow="autoplay; fullscreen; encrypted-media" allowfullscreen></iframe>
 ```
 
+## Peroxidase Lab Walkthrough
+
+[Open the walkthrough](https://stephenborish.github.io/simulations/peroxidase-lab-walkthrough.html). An animated, step-by-step run-through of the turnip peroxidase lab: connecting the colorimeter in Google Chrome, calibrating, inserting the cuvette, and Investigations 1–4. Use Play, the step buttons, or the arrow keys and space bar.
+
+```html
+<iframe src="https://stephenborish.github.io/simulations/peroxidase-lab-walkthrough.html" title="Peroxidase Lab Walkthrough" width="100%" height="720" style="border: 0; display: block;" allowfullscreen></iframe>
+```
+
 ## Generate a public link and iframe code
 
 Use **link-generator.html**, included alongside this README:
