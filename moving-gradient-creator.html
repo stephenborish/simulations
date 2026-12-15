@@ -1,0 +1,138 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Moving Gradient Creator</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1440px;padding:2.5vw 4vw 4vw;background:#f6f5f1;color:#191918;font:14px system-ui}header,section,footer,label{display:flex;align-items:center;gap:10px}h1{font:500 clamp(24px,3vw,42px) Georgia;letter-spacing:-.045em;margin:0 auto 0 0}button{cursor:pointer;border:1px solid #d5d4cf;border-radius:24px;background:transparent;padding:10px 17px;color:inherit;font:500 13px system-ui}button:hover{background:#e8e7e1}#save{background:#191918;color:white}main{position:relative;margin:22px 0 14px}canvas{width:100%;height:clamp(310px,53vh,700px);display:block;border-radius:18px}main.big{position:fixed;inset:0;z-index:2;margin:0;background:black}main.big canvas{height:100%;border-radius:0}#expand{position:absolute;bottom:16px;right:16px;background:#12121d70;color:white;backdrop-filter:blur(12px);border-color:#ffffff50}section{gap:3vw;padding:8px 0 23px;border-bottom:1px solid #dadad4}strong{font:25px Georgia;min-width:100px}label{flex:1;font-size:13px}input{width:50%;flex:1;accent-color:#222}output{font:12px monospace;width:30px}nav{display:grid;grid-template-columns:repeat(6,1fr);gap:16px;margin-top:22px}nav button{padding:0;border:0;text-align:left;border-radius:10px}img{width:100%;display:block;aspect-ratio:2;object-fit:cover;border-radius:10px;margin-bottom:7px}button[aria-pressed=true] img{outline:2px solid;outline-offset:3px}footer{justify-content:flex-end;margin-top:20px}
+@media(max-width:800px){nav{grid-template-columns:repeat(3,1fr);gap:12px}header,section{flex-wrap:wrap}h1{width:100%}label{flex:auto;width:46%}strong{flex:1}canvas{height:38vh}button{padding:9px 12px}footer{justify-content:center}section{gap:14px}body{padding-top:20px}}
+</style>
+<header><h1>Moving Gradient Creator</h1><button id=play>Pause</button><button id=png>Save PNG</button><button id=save>Export HTML ↓</button></header>
+<main><canvas></canvas><button id=expand>Expand ↗</button></main>
+<section><strong></strong><label>Motion<input type=range value=65><output></output></label><label>Speed<input type=range value=50><output></output></label><label>Grain<input type=range value=38><output></output></label><label>Hue<input type=range min=-180 max=180 value=0><output></output></label><button id=reset>Reset</button></section><nav></nav>
+<script>
+function renderer(canvas){
+const gl=canvas.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+if(!gl){canvas.parentElement.textContent="Enable WebGL in your browser to display moving gradients.";throw Error("WebGL unavailable")}
+const p=gl.createProgram();
+function compile(type,code){
+ const shader=gl.createShader(type);gl.shaderSource(shader,code);gl.compileShader(shader);
+ if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+ gl.attachShader(p,shader)
+}
+compile(gl.VERTEX_SHADER,'attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}');
+compile(gl.FRAGMENT_SHADER,`
+precision highp float;
+uniform int id;
+uniform vec2 size;
+uniform float time,motion,grain,hue;
+float bell(float x){return exp(-x*x);}
+float spot(float x,float y){return exp(-x*x-y*y);}
+float sat(float x){return clamp(x,0.,1.);}
+void main(){
+vec2 uv=gl_FragCoord.xy/size;
+float x=uv.x,y=1.-uv.y,t=time;
+float a=motion*sin(t), b=motion*sin(2.*t+.85), c=motion*cos(t+.2);
+float X=x-.5-.13*a,Y=y-.5-.09*b;
+vec3 col=vec3(.008,.012,.027);
+if(id==0){
+float center=.555-.345*(1.-2./(1.+exp(6.3*(x-.326-.11*a))))-.015*x+.047*a*sin(5.*x+t);
+float w=.185*sin(4.54*(x-.035-.055*c))+.026*a;
+float d=y-center;
+float blur=.009+.066*x*x+.006*x;
+float mask=smoothstep(-abs(w)-blur,-abs(w)+blur,d)*(1.-smoothstep(abs(w)-blur,abs(w)+blur,d));
+float f=sat(.66+.5*d*w/(w*w+.0005));
+vec3 light=mix(vec3(1.,.94,.97),vec3(.42,.81,1.),smoothstep(.12,.55,f));
+light=mix(light,vec3(.045,.24,1.),smoothstep(.43,1.,f));
+col+=vec3(.01,.035,.18)*spot(X/.43,Y/.6);
+col+=light*mask*(1.-.55*smoothstep(.57,1.,x));
+col+=vec3(.12,.23,.38)*bell(d/(.025+.05*x))*smoothstep(.42,.85,x);
+}else if(id==1){
+float r=length(vec2(X*.58,(y-.89-.1*c)*1.25));
+col=vec3(.072,.018,.004)+vec3(.86,.42,.085)*bell(r/.65)+vec3(.32,.51,.73)*bell(r/.43);
+}else if(id==2){
+col=vec3(.88,1.,.986)-vec3(.39,0.,.15)*spot((X+.22)/.46,(Y+.23)/.56)-vec3(.12,.013,.04)*spot((X-.32)/.49,(Y-.33)/.4);
+}else if(id==3){
+float d=length(vec2(x-.05-.18*a,y-1.66-.06*a))-1.11;
+col+=vec3(.025,.046,.14)*spot(X/.48,(y+.1)/.51);
+col+=vec3(.33,.44,.92)*exp(-abs(d)*15.)+vec3(.17,.18,.2)*bell((d-.063)/.16)+vec3(.15,.25,.99)*smoothstep(.095,.34,-d);
+}else if(id==4){
+col=vec3(.92,.68,.78)+vec3(.08,-.07,-.25)*spot((X+.02)/.54,(Y+.39)/.39)+vec3(-.11,.024,.156)*spot((X+.31)/.36,(Y+.06)/.28)+vec3(.018,-.049,-.1)*spot(X/.49,(Y-.22)/.4);
+}else if(id==5){
+float d=y-.64+.64*x+.105*a*sin(4.*x+t)+.06*c;
+float k=smoothstep(-.24,.13,d);
+col+=vec3(.02,.10,.52)*spot(X/.92,(d-.47)/.76)*smoothstep(-.12,.33,d);
+col+=vec3(.02,.48,.51)*spot(X/.53,(d-.38)/.58)*k;
+col+=vec3(.72,.55,.39)*bell((d-.104)/.21)*smoothstep(-.19,.7,x);
+col+=vec3(.89,.25,.0)*bell((d+.026)/.10)*smoothstep(.01,.97,x);
+col+=vec3(.37,.105,.155)*spot((x-.34)/.23,d/.105);
+}else if(id==6){
+float r=length(vec2(X*.36,(y+.03+.13*a)*1.58));
+col+=vec3(.12,.23,.96)*bell(r/.58)+vec3(.74,.65,.0)*bell(r/.327);
+}else if(id==7){
+float d=(x-.5-.14*a-.23*c*y)/(.22+.5*y);
+col+=vec3(.18,.18,.19)+vec3(.68,.68,.69)*bell(d)*(.99-.38*y)+.16*y;
+}else if(id==8){
+float d=x-.77+.43*y*y+.12*a+.08*b*y;
+col+=vec3(.04,.025,.14)*bell((d+.55)/.14);
+col+=smoothstep(-.065,.085,d)*(vec3(.29,.17,.78)+vec3(.49,.53,.22)*bell((d-.25)/.235));
+}else if(id==9){
+float d=y-.49+.23*X*X+.09*a*sin(x*4.+t);
+col+=vec3(.015,.33,.43)*smoothstep(0.,.51,y)+vec3(.02,.2,.24)*bell((d+.26)/.072);
+col+=vec3(.38,.36,.38)*bell((d+.13)/.039)*bell(X/.58)+vec3(.23,.32,.34)*bell((d+.02)/.139)+vec3(.45,.35,.3)*spot((X+.1)/.29,(d-.033)/.048);
+col+=vec3(.02,.1,.085)*spot(X/.52,(y-.88)/.11);
+}else if(id==10){
+float d=.72+.085*a+1.39*(x-.5)*(x-.5)-y;
+float l=bell(X/.37);
+col+=vec3(.11,.21,.95)*l*exp(-abs(d)*(d>0.?5.:28.))+vec3(.71,.79,1.)*exp(-abs(d)*145.)*(.3+l);
+}else{
+float d=abs(Y);
+col+=vec3(.004,.053,.092)+vec3(.036,.26,.37)*spot(X/.38,d/.33)+vec3(.18,.43,.43)*bell(X/.36)*exp(-d*17.)+vec3(.72,.64,.63)*bell(X/.46)*bell(d/.005)+vec3(.23,.21,.17)*spot(X/.068,d/.16);
+}
+vec3 axis=vec3(.57735027);
+col=clamp(col,0.,1.);
+col=col*cos(hue)+cross(axis,col)*sin(hue)+axis*dot(axis,col)*(1.-cos(hue));
+vec3 hash=fract(gl_FragCoord.xyx*.1031); hash+=dot(hash,hash.yzx+33.33); float noise=fract((hash.x+hash.y)*hash.z);
+gl_FragColor=vec4(col+(noise-.5)*grain*(.06+.16*sqrt(max(0.,col.g))),1.);
+}`);
+gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
+gl.useProgram(p);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+const pos=gl.getAttribLocation(p,'pos');gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
+const u=k=>gl.getUniformLocation(p,k),loc=['time','motion','grain','hue'].map(u),size=u('size'),id=u('id');
+return (i,t,m,g,h,w=canvas.clientWidth,r=canvas.clientHeight)=>{
+const s=Math.min(devicePixelRatio,2,2400/Math.max(w,r));
+w=Math.round(w*s);r=Math.round(r*s);
+if(canvas.width!==w||canvas.height!==r){canvas.width=w;canvas.height=r;gl.viewport(0,0,w,r)}
+gl.uniform2f(size,w,r);gl.uniform1i(id,i);[t,m/100,g/100,h*Math.PI/180].forEach((v,j)=>gl.uniform1f(loc[j],v));gl.drawArrays(gl.TRIANGLES,0,3)
+}
+}
+</script>
+<script>
+const $=s=>document.querySelector(s),canvas=$('canvas'),draw=renderer(canvas),names='Ribbon Rise Glow Eclipse Mesh Aura Fall Rays Beam Drift Horizon Line'.split(' '),inputs=[...document.querySelectorAll('input')];
+let index=5,phase=0,last=0,running=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+function values(){return inputs.map(i=>Number(i.value))}
+function render(){const [m,s,g,h]=values();draw(index,phase,m,g,h)}
+function select(i){index=i;phase=0;$('strong').textContent=names[i];buttons.forEach((b,n)=>b.setAttribute('aria-pressed',i===n));render()}
+const buttons=names.map((n,i)=>{
+ const b=document.createElement('button'),im=new Image();im.alt='';
+ draw(i,0,65,38,0,360,180);im.src=canvas.toDataURL();b.append(im,n);b.onclick=()=>select(i);$('nav').append(b);return b
+});
+function update(){inputs.forEach(i=>i.nextElementSibling.value=i.value);render()}
+inputs.forEach(i=>i.oninput=update);$('#reset').onclick=()=>{inputs.forEach(i=>i.value=i.defaultValue);phase=0;update()};
+function frame(now){if(running&&!document.hidden){phase+=Math.min(now-last,80)*.000004*values()[1];render()}last=now;requestAnimationFrame(frame)}
+$('#play').onclick=()=>{$('#play').textContent=(running=!running)?'Pause':'Play'};
+$('#play').textContent=running?'Pause':'Play';
+$('#expand').onclick=()=>{$('#expand').textContent=$('main').classList.toggle('big')?'Close ×':'Expand ↗';render()};
+onkeydown=e=>{if(e.key==='Escape'&&$('main.big'))$('#expand').click()};
+function saveFile(blob,ext){let a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=names[index]+ext;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+$('#png').onclick=()=>{render();canvas.toBlob(b=>saveFile(b,'.png'))};
+$('#save').onclick=()=>{
+const [m,s,g,h]=values();
+const code=`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>${names[index]}</title><style>body{margin:0}canvas{display:block;width:100vw;height:100dvh}</style><canvas></canvas><script>
+${renderer.toString()}
+const draw=renderer(document.querySelector('canvas'));
+let t=${phase},last=0;
+function paint(){draw(${index},t,${m},${g},${h})}
+function frame(now){t+=Math.min(now-last,80)*.000004*${s};last=now;paint();requestAnimationFrame(frame)}
+onresize=paint;paint();if(!matchMedia('(prefers-reduced-motion: reduce)').matches) requestAnimationFrame(frame);
+<\/script>`;
+saveFile(new Blob([code],{type:'text/html'}),'.html')
+};
+onresize=render;select(index);update();requestAnimationFrame(frame);
+</script></html>
