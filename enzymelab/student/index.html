@@ -160,11 +160,14 @@ textarea:focus{outline:3px solid var(--main);outline-offset:1px}
 .qz-why { margin:24px 0 0; font-size:40px; line-height:1.3; color:#2d3a46; font-weight:600 }
 .qz-note { margin:0; font-size:44px; line-height:1.3; color:#2d3a46; font-weight:600 }
 
+.slist button:disabled{opacity:.5;cursor:not-allowed;background:none}
+.retry{font-weight:800;color:var(--no);font-size:18px;margin:12px 0 4px}
+.opt.wrong:disabled{cursor:default}
 </style>
 
 </head><body>
 <header class="top">
-  <div><h1>Peroxidase lab walkthrough</h1><p>Watch each step of the real bench work, then answer before you move on.</p></div>
+  <div><h1>Peroxidase lab walkthrough</h1><p>Go through each step in order. Answer each check correctly to continue.</p></div>
   
 </header>
 <main class="wrap">
@@ -185,7 +188,7 @@ textarea:focus{outline:3px solid var(--main);outline-offset:1px}
   </section>
   <aside class="side" aria-label="Steps">
     <h2>Steps</h2>
-    <div class="score"><div><b id="sc-right">0</b><span>right first try</span></div><div><b id="sc-done">0</b><span id="sc-of">of 0 answered</span></div></div>
+    <div class="score"><div><b id="sc-right">0</b><span>right first try</span></div><div><b id="sc-done">0</b><span id="sc-of">of 0 correct</span></div></div>
     <div id="list"></div>
   </aside>
 </main>
@@ -909,15 +912,41 @@ const E = { seg:(t,a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a))), lerp:(a,b,t)=>a+(b
 const $ = (id) => document.getElementById(id);
 const stage = $('stage'), box = $('box');
 const store = { get(k, d) { try { const v = localStorage.getItem('perox-walk:' + k); return v === null ? d : JSON.parse(v); } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem('perox-walk:' + k, JSON.stringify(v)); } catch (e) {} } };
-let ANS = store.get('ans', {}), PRED = store.get('pred', {});
-let cur = 0, scene = null, t = 0, playing = true, last = 0, mode = 'stu', revealed = false;
+let ANS = store.get('ans', {}) || {}, PRED = store.get('pred', {}) || {};
+let cur = 0, scene = null, t = 0, playing = true, last = 0;
+const lastStep = STEPS.length - 1;
+function solved(s) {
+  return !s.q || ANS[s.id]?.picks?.includes(s.a) === true;
+}
+// Previously saved attempts remain valid, but a completion flag alone is insufficient.
+for (const s of STEPS) {
+  if (!s.q) continue;
+  const a = ANS[s.id];
+  if (!Array.isArray(a?.picks)) { delete ANS[s.id]; continue; }
+  a.done = solved(s);
+  a.first = a.picks[0] === s.a;
+}
+const saved = store.get('student-progress', {}) || {};
+const passed = new Set();
+for (const s of STEPS) {
+  if (s.end || !Array.isArray(saved.passed) || !saved.passed.includes(s.id) || !solved(s)) break;
+  passed.add(s.id);
+}
+function readyToFinish() {
+  return passed.size === lastStep && STEPS.every(solved);
+}
+let finished = saved.finished === true && readyToFinish();
+function saveProgress() {
+  store.set('student-progress', { passed: [...passed], finished });
+}
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 function fit() { const w = box.clientWidth, h = box.clientHeight, s = Math.min(w / 1920, h / 1080); stage.style.transform = $('cqlayer').style.transform = 'translate(' + ((w - 1920 * s) / 2) + 'px,' + ((h - 1080 * s) / 2) + 'px) scale(' + s + ')'; }
 new ResizeObserver(fit).observe(box);
 
 function load(i) {
-  cur = Math.max(0, Math.min(STEPS.length - 1, i)); const st = STEPS[cur];
+  if (!Number.isInteger(i) || i > passed.size) return;
+  cur = Math.max(0, Math.min(lastStep, i)); const st = STEPS[cur];
   stage.innerHTML = ''; let def = null;
   const kit = Object.assign({}, E, { stage, dur: DUR[st.id], W: 1920, H: 1080,
     h: (s) => { const d = document.createElement('div'); d.innerHTML = s; return d.children.length === 1 ? d.firstElementChild : d; },
@@ -925,7 +954,7 @@ function load(i) {
     TextFx: { fadeFromRight: (el, tt, t0) => { const p = E.eo(E.seg(tt, t0, t0 + 0.6)); el.style.opacity = p; el.style.transform = 'translateX(' + ((1 - p) * 30).toFixed(1) + 'px)'; } },
     scene: (id, d) => { def = d; } });
   try { new Function('kit', MODS[st.id])(kit); def.init(kit); scene = { def, kit }; } catch (e) { scene = null; console.error(e); }
-  t = 0; revealed = false; playing = true; $('cq').hidden = true;
+  t = 0; playing = true; $('cq').hidden = true;
   render(); panel(); list(); controls();
   const s = STEPS[cur]; $('where').textContent = 'Step ' + (cur + 1) + ' of ' + STEPS.length + ' · ' + s.t;
 }
@@ -935,82 +964,93 @@ function tick(now) {
   if (playing) {
     const D = DUR[STEPS[cur].id]; t = Math.min(D, t + dt);
     render();
-    if (t >= D) { playing = false; controls(); onEnd(); }
+    if (t >= D) { playing = false; controls(); }
   }
   requestAnimationFrame(tick);
 }
-function onEnd() {
-  const s = STEPS[cur];
-  if (mode === 'cls') { if (s.q || s.p) classCard(); else if (cur < STEPS.length - 1) setTimeout(() => { if (mode === 'cls' && !playing && t >= DUR[s.id] && $('cq').hidden) load(cur + 1); }, 900); }
-}
-function needAnswer(s) { return mode === 'stu' && s.q && !(ANS[s.id] && ANS[s.id].done); }
 function controls() {
   const s = STEPS[cur];
   $('playicon').innerHTML = playing ? '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>' : '<path d="M8 5l11 7-11 7z"/>';
   $('play').setAttribute('aria-label', playing ? 'Pause' : 'Play');
   $('prev').disabled = cur === 0;
-  $('next').disabled = cur === STEPS.length - 1 || needAnswer(s);
-  $('next').textContent = needAnswer(s) ? 'Answer to continue' : 'Next step';
+  const retry = !solved(s) && ANS[s.id]?.picks?.length;
+  $('next').disabled = !solved(s) || (s.end && (finished || !readyToFinish()));
+  $('next').textContent = s.end ? (finished ? 'Completed' : 'Finish') :
+    !solved(s) ? (retry ? 'Try again' : 'Answer to continue') : 'Next step';
 }
-function optHTML(s, big) {
-  const a = ANS[s.id], done = (a && a.done) || (big && revealed);
+function optHTML(s) {
+  const a = ANS[s.id], done = solved(s);
   return '<div class="opts">' + s.o.map((o, i) => {
     let cls = '', tag = '';
     if (done && i === s.a) { cls = ' right'; tag = '✓ Correct'; }
-    else if (!big && a && a.picks.includes(i)) { cls = ' wrong'; tag = 'Not this one'; }
-    return '<button type="button" class="opt' + cls + '" data-i="' + i + '"' + (done ? ' disabled' : '') + '><b>' + 'ABC'[i] + '</b><span>' + esc(o) + '</span><span class="tag">' + tag + '</span></button>';
+    else if (a && a.picks.includes(i)) { cls = ' wrong'; tag = 'Incorrect'; }
+    return '<button type="button" class="opt' + cls + '" data-i="' + i + '"' + (done || a?.picks.includes(i) ? ' disabled' : '') + '><b>' + 'ABC'[i] + '</b><span>' + esc(o) + '</span><span class="tag">' + tag + '</span></button>';
   }).join('') + '</div>';
 }
 function panel() {
   const s = STEPS[cur], qp = $('qp'); let h = '';
-  if (s.end) {
+  if (s.end && !(finished && readyToFinish())) {
+    h = '<h2 class="qq">All checks correct.</h2><p>Review the last step, then select Finish to see your first-try score and predictions.</p>';
+  } else if (s.end) {
     const qs = STEPS.filter((x) => x.q), right = qs.filter((x) => ANS[x.id] && ANS[x.id].first).length, preds = STEPS.filter((x) => x.p);
-    h = '<div class="endsum"><p class="qk">Ready for lab day</p><h2 class="qq">You got ' + right + ' of ' + qs.length + ' right on the first try.</h2>' +
+    h = '<div class="endsum"><p class="qk">Simulation complete · All ' + qs.length + ' checks correct</p><h2 class="qq">You got ' + right + ' of ' + qs.length + ' right on the first try.</h2>' +
       (qs.some((x) => !(ANS[x.id] && ANS[x.id].first)) ? '<p>Go back over these before lab:</p><ol>' + qs.filter((x) => !(ANS[x.id] && ANS[x.id].first)).map((x) => '<li><button type="button" class="btn" data-go="' + STEPS.indexOf(x) + '">' + esc(x.t) + ': ' + esc(x.q) + '</button></li>').join('') + '</ol>' : '<p>Every check right first time. Nice work.</p>') +
       '<p class="qk" style="margin-top:14px">Your predictions</p><ol>' + preds.map((x) => '<li><b>' + esc(x.p.replace('Predict: ', '')) + '</b><br>' + (PRED[x.id] ? esc(PRED[x.id]) : '<span class="small">No prediction written yet.</span>') + '</li>').join('') + '</ol>' +
       '<div class="ctl"><button type="button" class="btn go" id="copy">Copy my predictions</button><button type="button" class="btn" id="restart">Start over</button><span class="small" id="copied"></span></div></div>';
-  } else if (mode === 'cls') {
-    h = '<p class="small">Class mode: the questions appear on the video after each step. Click an option or Reveal answer, then Next step (or press the space bar).</p>';
   } else {
     if (s.p) h += '<p class="qk">Predict</p><h2 class="qq">' + esc(s.p.replace('Predict: ', '')) + '</h2><label class="small" for="pred">Write your prediction. It stays on this device and shows again at the end.</label><textarea id="pred" placeholder="I think…">' + esc(PRED[s.id] || '') + '</textarea>';
-    if (s.q) { const a = ANS[s.id]; h += (s.p ? '<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">' : '') + '<p class="qk">Check yourself</p><h2 class="qq">' + esc(s.q) + '</h2>' + optHTML(s, false) + '<p class="why' + (a && a.done ? '' : ' hide') + '">' + esc(s.why) + '</p>'; }
+    if (s.q) { const a = ANS[s.id]; h += (s.p ? '<hr style="border:0;border-top:1px solid var(--line);margin:20px 0">' : '') + '<p class="qk">Check yourself</p><h2 class="qq">' + esc(s.q) + '</h2>' + optHTML(s) + (a?.picks.length && !a.done ? '<p class="retry" role="status">Try again. Choose a different answer.</p>' : '') + '<p class="why' + (a && a.done ? '' : ' hide') + '">' + esc(s.why) + '</p>'; }
     if (!s.p && !s.q) h = '<p class="small">Watch this step, then go on.</p>';
   }
   qp.innerHTML = h;
 }
-function classCard() {
-  const s = STEPS[cur];
-  $('cqcard').innerHTML = (s.p ? '<p class="qk">Predict</p><h2 class="qq">' + esc(s.p.replace('Predict: ', '')) + '</h2><p class="why">Write your prediction in your notebook.</p>' : '') +
-    (s.q ? (s.p ? '<div style="height:26px"></div>' : '') + '<p class="qk">Check yourself</p><h2 class="qq">' + esc(s.q) + '</h2>' + optHTML(s, true) + '<p class="why' + (revealed ? '' : ' hide') + '">' + esc(s.why) + '</p>' : '') +
-    '<div class="row">' + (s.q && !revealed ? '<button type="button" class="btn go" id="reveal">Reveal answer</button>' : '') + '<button type="button" class="btn' + (s.q && !revealed ? '' : ' go') + '" id="cqnext">Next step</button></div>';
-  $('cq').hidden = false;
-}
 function answer(i) {
-  const s = STEPS[cur]; let a = ANS[s.id] || { picks: [] };
-  if (a.done) return;
-  a.picks.push(i); if (i === s.a) { a.done = true; a.first = a.picks.length === 1; }
-  ANS[s.id] = a; if (a.done) store.set('ans', ANS); panel(); list(); controls();
-  if (a.done) { const qp = $('qp'); const b = qp.querySelector('.opt.right'); if (b) b.focus(); }
+  const s = STEPS[cur];
+  if (!s.q || solved(s) || !Number.isInteger(i) || i < 0 || i >= s.o.length) return;
+  const a = ANS[s.id] || { picks: [] };
+  if (a.picks.includes(i)) return;
+  a.picks.push(i);
+  a.done = i === s.a;
+  a.first = a.picks[0] === s.a;
+  ANS[s.id] = a;
+  store.set('ans', ANS);
+  panel(); list(); controls();
+  if (!a.done) $('qp').querySelector('.opt:not(:disabled)')?.focus({ preventScroll: true });
 }
 function list() {
   let h = '', ch = '';
   STEPS.forEach((s, i) => {
     if (s.ch !== ch) { if (ch) h += '</ul>'; ch = s.ch; h += '<p class="ch">' + esc(ch) + '</p><ul class="slist">'; }
     const a = ANS[s.id], dot = s.q ? (a && a.done ? (a.first ? '<span class="dot done">✓</span>' : '<span class="dot miss">✓</span>') : '<span class="dot q"></span>') : '<span class="dot">' + (i < cur ? '·' : '') + '</span>';
-    h += '<li><button type="button" data-go="' + i + '"' + (i === cur ? ' aria-current="step"' : '') + '>' + dot + '<span>' + esc(s.t) + '</span></button></li>';
+    h += '<li><button type="button" data-go="' + i + '"' + (i > passed.size ? ' disabled title="Complete the earlier steps first"' : '') + (i === cur ? ' aria-current="step"' : '') + '>' + dot + '<span>' + esc(s.t) + '</span></button></li>';
   });
   $('list').innerHTML = h + '</ul>';
   const qs = STEPS.filter((x) => x.q);
   $('sc-right').textContent = qs.filter((x) => ANS[x.id] && ANS[x.id].first).length;
-  $('sc-done').textContent = qs.filter((x) => ANS[x.id] && ANS[x.id].done).length; $('sc-of').textContent = 'of ' + qs.length + ' answered';
+  $('sc-done').textContent = qs.filter((x) => ANS[x.id] && ANS[x.id].done).length; $('sc-of').textContent = 'of ' + qs.length + ' correct';
 }
-function next() { if (!$('next').disabled) load(cur + 1); }
+function next() {
+  const s = STEPS[cur];
+  if (!solved(s) || cur > passed.size) return;
+  if (s.end) {
+    if (finished || !readyToFinish()) return;
+    finished = true;
+    saveProgress(); panel(); controls();
+    return;
+  }
+  passed.add(s.id);
+  saveProgress();
+  load(cur + 1);
+}
 document.addEventListener('click', (e) => {
-  const go = e.target.closest('[data-go]'); if (go) { const i = +go.dataset.go; if (mode === 'stu' && i > cur && STEPS.slice(cur, i).some(needAnswer)) { const j = STEPS.findIndex((x, k) => k >= cur && k < i && needAnswer(x)); load(j); } else load(i); return; }
-  const o = e.target.closest('.opt'); if (o && !o.disabled) { if (mode === 'cls' && o.closest('#cq')) { revealed = true; classCard(); } else answer(+o.dataset.i); return; }
-  if (e.target.closest('#reveal')) { revealed = true; classCard(); return; }
-  if (e.target.closest('#cqnext')) { $('cq').hidden = true; if (cur < STEPS.length - 1) load(cur + 1); return; }
-  if (e.target.closest('#restart')) { ANS = {}; store.set('ans', ANS); load(0); return; }
+  const go = e.target.closest('[data-go]');
+  if (go) { if (!go.disabled) load(Number(go.dataset.go)); return; }
+  const o = e.target.closest('#qp .opt');
+  if (o && !o.disabled) { answer(Number(o.dataset.i)); return; }
+  if (e.target.closest('#restart')) {
+    ANS = {}; passed.clear(); finished = false;
+    store.set('ans', ANS); saveProgress(); load(0); return;
+  }
   if (e.target.closest('#copy')) { const txt = STEPS.filter((x) => x.p).map((x) => x.p + '\n' + (PRED[x.id] || '(none)')).join('\n\n'); try { navigator.clipboard.writeText(txt).then(() => { $('copied').textContent = 'Copied.'; }, () => { $('copied').textContent = 'Copy did not work here; select the text above instead.'; }); } catch (err) { $('copied').textContent = 'Copy did not work here; select the text above instead.'; } }
 });
 document.addEventListener('input', (e) => { if (e.target.id === 'pred') { PRED[STEPS[cur].id] = e.target.value; store.set('pred', PRED); } });
@@ -1020,15 +1060,19 @@ $('replay').onclick = () => { t = 0; playing = true; $('cq').hidden = true; cont
 $('scrub').oninput = (e) => { t = DUR[STEPS[cur].id] * e.target.value / 1000; playing = false; render(); controls(); };
 $('full').onclick = () => { try { if (document.fullscreenElement) document.exitFullscreen(); else box.requestFullscreen().catch(() => {}); } catch (e) {} };
 document.addEventListener('fullscreenchange', fit);
-const setMode = (m) => { mode = m; store.set('mode', m); $('cq').hidden = true; panel(); controls(); if (m === 'cls' && !playing && t >= DUR[STEPS[cur].id]) onEnd(); };
-
 document.addEventListener('keydown', (e) => {
-  if (e.target.matches('textarea,input')) return;
-  if (e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); if (!$('cq').hidden) { const s = STEPS[cur]; if (s.q && !revealed) { revealed = true; classCard(); } else { $('cq').hidden = true; if (cur < STEPS.length - 1) load(cur + 1); } } else if (playing) { playing = false; controls(); } else if (t >= DUR[STEPS[cur].id]) { if (mode === 'cls') onEnd(); else next(); } else { playing = true; controls(); } }
-  if (e.key === 'ArrowLeft') load(cur - 1);
+  if (e.target.matches('textarea,input') || e.altKey || e.ctrlKey || e.metaKey) return;
+  if (e.key === 'Enter' && e.repeat && e.target.closest('button')) { e.preventDefault(); return; }
+  if (![' ', 'ArrowRight', 'ArrowLeft'].includes(e.key)) return;
+  if (e.repeat) { e.preventDefault(); return; }
+  if (e.key === ' ' && e.target.closest('button')) return;
+  e.preventDefault();
+  if (e.key === 'ArrowLeft') { if (cur > 0) load(cur - 1); }
+  else if (playing) { playing = false; controls(); }
+  else if (t >= DUR[STEPS[cur].id]) next();
+  else { playing = true; controls(); }
 });
-setMode('stu');
-fit(); load(0); requestAnimationFrame(tick);
+fit(); load(passed.size); requestAnimationFrame(tick);
 }
 </script>
 
