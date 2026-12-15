@@ -854,18 +854,43 @@ function restore(){
  phase=complete?'success':i>=26?'chapter':'ready'
  $('all').parentElement.hidden=true
 }
+// Shuffle display positions only. Attempts and grading use the original option indices.
+const layoutKey=progressKey+':choice-order'
+let layouts={}
+function shuffleChoices(){
+ const previous=readLocal(layoutKey)
+ const nextLayouts={}
+ for(const s of questions){
+  const indices=s.o.map((_,index)=>index)
+  for(let j=indices.length-1;j>0;j--){
+   const k=Math.floor(Math.random()*(j+1))
+   ;[indices[j],indices[k]]=[indices[k],indices[j]]
+  }
+  // Avoid a repeat on refresh, even when a fresh shuffle happens to match.
+  const last=layouts[s.id]||previous[s.id]
+  if(indices.length>1&&last&&indices.every((value,j)=>last[j]===value)){
+   const k=1+Math.floor(Math.random()*(indices.length-1))
+   ;[indices[0],indices[k]]=[indices[k],indices[0]]
+  }
+  nextLayouts[s.id]=indices
+ }
+ layouts=nextLayouts
+ try{localStorage.setItem(layoutKey,JSON.stringify(layouts))}catch{}
+}
+if(student)shuffleChoices()
 function studentQuestion(){
  const s=STEPS[i],picks=attempts[s.id],done=correct(s)
  const box=$('check')
  box.classList.remove('over')
  box.innerHTML='<h2></h2>'
  box.firstChild.textContent=s.q
- for(const [index,option] of s.o.entries()){
+ for(const [position,index] of layouts[s.id].entries()){
+  const option=s.o[index]
   let b=document.createElement('button')
   b.type='button'
   b.className='choice'+(done&&index===s.a?' correct':picks.includes(index)?' tried':'')
   b.disabled=done||picks.includes(index)
-  b.innerHTML='<b>'+('ABC'[index])+'</b><span></span>'
+  b.innerHTML='<b>'+('ABC'[position])+'</b><span></span>'
   b.lastChild.textContent=option
   b.onclick=()=>{
    if(phase!=='ask'||STEPS[i]!==s||picks.includes(index)||correct(s))return
@@ -929,7 +954,7 @@ function showResult(){
  $('reset').onclick=()=>{
   if(!confirm('Start over and clear this attempt? Your predictions will be kept.'))return
   for(const s of questions)attempts[s.id]=[]
-  complete=false;passed=0;watched=0;save();load(0,false);set('ready')
+  complete=false;passed=0;watched=0;shuffleChoices();save();load(0,false);set('ready')
  }
 }
 function studentNext(){
