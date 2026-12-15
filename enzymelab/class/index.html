@@ -812,7 +812,146 @@ const investigations=[
  ['Temperature','Six temperatures from 0°C to 100°C','Temperature','Return to pH 7. How will warming or cooling the solutions affect the rate?','Use 1× enzyme. Each group contributes one temperature to the class comparison.','#9f361a'],
  ['Inhibition','No L-cysteine, 5 µL and 10 µL','Inhibition','Back at 22°C, how will the rate change if the enzyme sits with L-cysteine before the reaction starts?','Compare 0, 5 and 10 µL of L-cysteine solution. Keep the enzyme at 1× and the pH at 7.','#61369e']
 ]
-const order=[0,25,1,22,2,3,4,5,6,26,7,8,9,10,24,11,23,27,12,28,13,14,15,16,29,17,18,19,20,21]
+// The two players use the same explanatory diagrams and narration.
+const concepts = {
+ '-1':['Peroxidase in a turnip',19,'Plant cells produce hydrogen peroxide (H₂O₂) during metabolism. A buildup can damage the cell.',
+ 'Peroxidase is an enzyme. It speeds up the transfer of electrons from plant molecules to H₂O₂, converting H₂O₂ to water.',
+ 'This reaction can also help link molecules in the cell wall, strengthening it. The enzyme can work again.'],
+ '-2':['What could change the rate?',15,'Compare equal volumes of turnip extract. A more concentrated sample has more peroxidase molecules and more active sites.',
+ 'Next, keep the enzyme concentration the same. How will changing pH, temperature or the amount of an inhibitor affect the rate?'],
+ '-3':['Why use a buffer?',17,'Changing pH can alter the charges at an enzyme’s active site. That can affect how well it works.',
+ 'A buffer resists changes in pH. It can take up or release hydrogen ions, helping keep the chosen pH steady during a run.',
+ 'We use a different buffer for each target pH. For the other investigations, we keep the pH at 7.'],
+ '-4':['Making the reaction visible',17,'Turnip extract supplies the peroxidase. But we can’t see peroxide turning into water. How can we follow the reaction?',
+ 'We give the enzyme a colorless electron donor called guaiacol. As peroxidase uses H₂O₂, guaiacol is oxidized and a brown product forms.',
+ 'The premix combines buffer, hydrogen peroxide and guaiacol. The enzyme stays separate until we’re ready to start.'],
+ '-5':['Inside the colorimeter',17,'A colorimeter sends blue light at 470 nm through the clear sides of the cuvette. A detector measures how much light gets through.',
+ 'As more brown product forms, it absorbs more blue light. Less light reaches the detector, so the absorbance reading rises.',
+ 'The blank sets the zero for absorbance. To estimate the reaction rate, compare how much absorbance increases each second.'],
+ '-6':['Comparing rates',11,'Which sample forms brown product faster at the start? Compare the slopes over the same early time interval.',
+ 'Sample A has the steeper initial slope. The final color alone would miss the difference.']
+}
+function conceptFrame(context,id,t,font){
+ const g=context,ink='#101835',blue='#1539ce',teal='#00665e',rust='#933609',light='#d9e4ff'
+ const ramp=(a,b)=>Math.max(0,Math.min(1,(t-a)/(b-a)))
+ const title=(txt)=>text(550,65,txt,48,ink)
+ function text(x,y,txt,size,color=ink){
+  g.fillStyle=color;g.textBaseline='middle';g.textAlign='center';g.font='700 '+size+'px '+font+', sans-serif';g.fillText(txt,x,y)
+ }
+ function rect(x,y,w,h,r,fill,stroke){
+  g.beginPath();g.roundRect(x,y,w,h,r)
+  if(fill){g.fillStyle=fill;g.fill()}
+  if(stroke){g.lineWidth=4;g.strokeStyle=stroke;g.stroke()}
+ }
+ function line(x,y,X,Y,color,w=5){
+  g.beginPath();g.moveTo(x,y);g.lineTo(X,Y);g.strokeStyle=color;g.lineWidth=w;g.stroke()
+ }
+ function enzyme(x,y,k=1){
+  g.save();g.translate(x,y);g.scale(k,k);g.fillStyle=blue
+  g.fill(new Path2D('M-38 -42 C-93 -68 -111 -12 -78 17 C-94 71 -17 84 1 61 C43 83 100 42 74 5 C102 -41 51 -67 30 -45 Q-2 15 -38 -42Z'))
+  g.restore()
+ }
+ function vessel(x,y,w,h,fill){
+  rect(x,y,w,h,9,'#ffffffa8','#657b97')
+  rect(x+7,y+h*.23,w-14,h*.77-8,4,fill)
+  line(x+15,y+8,x+15,y+h-10,'#ffffffad',6)
+ }
+ g.save();g.clearRect(0,0,1100,700)
+ if(id===-1){
+  title('What does peroxidase do in a plant?')
+  rect(86,133,928,212,40,'#deefe3','#518369')
+  text(550,174,'Plant cell wall',34,teal)
+  let join=ramp(.66,.89)
+  for(let k=0;k<6;k++){
+   let x=171+k*151
+   line(x,230,x,230+60*join,rust,9)
+   for(let y of [230,290]){line(x-56,y,x+56,y,teal,13);rect(x-10,y-10,20,20,10,'#092')}
+  }
+  const q=(t*3)%1
+  enzyme(550,498,1.33)
+  text(550,643,'Peroxidase',38,blue)
+  text(191,503,'H₂O₂',54,rust);text(914,503,'H₂O',54,teal)
+  line(305,495,408,495,ink);text(411,492,'›',62)
+  line(687,495,788,495,ink);text(790,492,'›',62)
+  text(550,399,'Electron donor',32)
+  g.globalAlpha=Math.sin(q*Math.PI)
+  rect(319+q*440,484,22,22,11,q<.5?rust:teal)
+ }else if(id===-2){
+  let env=t>=.5
+  title(env?'Same enzyme, different conditions':'Same volume, different amounts of enzyme')
+  ;[2,4,8].forEach((count,j)=>{
+   const x=224+326*j
+   vessel(x-115,157,230,346,env?['#e4f4ec','#e4f4ec','#e4f4ec'][j]:light)
+   for(let k=0;k<(env?4:count);k++){
+    let y=462-60*Math.floor(k/2)+5*Math.sin(12*t+k)
+    enzyme(x+(k%2?45:-45),y,.38)
+   }
+   text(x,565,(env?['pH 3','pH 7','pH 11']:['½×','1×','2×'])[j],46,env?teal:blue)
+  })
+  text(550,645,env?'1× peroxidase in every sample':'pH 7 and 22°C in every sample',34)
+ }else if(id===-3){
+  title('How does a buffer help?')
+  const pick=t<.67?1:Math.min(2,Math.floor((t-.67)*9))
+  ;[3,7,11].forEach((v,j)=>{
+   let x=220+330*j
+   rect(x-130,159,260,112,10,pick===j?teal:'#d6e9e4')
+   text(x,217,'pH '+v,49,pick===j?'white':teal)
+  })
+  text(550,368,'Buffer',41)
+  let f=(1-Math.cos(4*Math.PI*t))/2
+  rect(395,432,310,115,57,'#b4dfd0',teal)
+  for(let side of [-1,1]){
+   let x=550+side*(326-202*f)
+   rect(x-44,445,88,88,44,blue);text(x,490,'H⁺',38,'white')
+  }
+  text(550,630,'A buffer can accept or release H⁺.',38,teal)
+ }else if(id===-4){
+  title('What goes into the reaction?')
+  const names=['Buffer','Hydrogen peroxide','Guaiacol','Turnip extract']
+  const roles=['Maintains the chosen pH','Reacts to form water','Forms a brown product','Supplies peroxidase']
+  for(let j=0;j<4;j++){
+   let y=184+j*107
+   if(j===3)rect(58,y-48,984,96,12,light)
+   text(302,y,names[j],36,j===3?blue:ink)
+   text(750,y,roles[j],34,j===3?blue:ink)
+   if(j<2)line(85,y+53,1015,y+53,'#abbad1',2)
+  }
+  text(550,633,t<.66?'What will we be able to see?':'Premix = buffer + H₂O₂ + guaiacol',36,blue)
+ }else if(id===-5){
+  title('How does a colorimeter work?')
+  let f=ramp(.24,.8)
+  rect(41,179,1018,344,44,'#dce3ec')
+  vessel(454,139,192,342,'rgb('+[220-100*f,235-183*f,243-224*f].join(',')+')')
+  for(let k=-2;k<=2;k++){
+   let y=363+k*18
+   line(202,y,455,y,'#2155fc',7)
+   line(455,y,645,y,'rgba(34,83,252,'+(1-.5*f)+')',7)
+   line(645,y,900,y,'rgba(34,83,252,'+(1-.88*f)+')',7)
+  }
+  rect(113,290,91,146,18,ink);rect(185,306,27,114,8,'#3361ff')
+  rect(888,278,85,170,10,ink);rect(878,301,22,124,4,teal)
+  text(171,239,'470 nm LED',34);text(925,239,'Detector',34)
+  text(548,558,'Cuvette',34)
+  text(550,641,f<.4?'More light through → Lower absorbance':'Less light through → Higher absorbance',38,blue)
+ }else{
+  title('Same final color. Same initial rate?')
+  line(157,550,985,550,ink);line(157,550,157,142,ink)
+  text(568,625,'Time (s)',38)
+  g.save();g.translate(83,346);g.rotate(-Math.PI/2);text(0,0,'Absorbance',36);g.restore()
+  ;[5,1].forEach((k,j)=>{
+   let x=157,y=550
+   for(let n=1;n<=200*ramp(0,.49);n++){
+    let X=157+4*n,Y=550-362*(1-Math.exp(-k*n/200))/(1-Math.exp(-k))
+    line(x,y,X,Y,j?rust:blue,8);x=X;y=Y
+   }
+   text(402,j?486:205,j?'B':'A',46,j?rust:blue)
+  })
+  text(158,584,'0',27);text(957,584,'150',27);text(850,126,'Example data',27)
+ }
+ g.restore()
+}
+
+const order=[0,-1,-2,25,-3,-4,1,-5,22,2,3,4,5,6,26,7,8,9,10,24,11,23,27,12,28,13,14,15,16,29,17,18,19,20,21]
 function part(id){
  if(id===21)return -1
  return order.slice(0,order.indexOf(id)+1).filter(v=>v>=26).length-1
@@ -834,10 +973,11 @@ function chapterView(){
  }
 }
 const story={
+...Object.fromEntries(Object.entries(concepts).map(([id,[name,seconds,...beats]])=>[id,[name,seconds,'Introduction',...beats]])),
 25:['What changes enzyme activity?',17,'Overview','Four investigations'],
 ...Object.fromEntries(investigations.map(([name],j)=>[26+j,['Investigation '+(j+1)+' · '+name,1,name,name]])),
-0:['Turnip peroxidase',12,'AP Biology &nbsp; / &nbsp; Enzyme assay','Turnip<br>peroxidase','How fast can a turnip break down hydrogen peroxide?','Plant cells make peroxide during metabolism. Too much can damage them. How could we measure how quickly peroxidase removes it?'],
-1:['Why the color changes',14,'The reaction','The premix contains hydrogen peroxide and a colorless compound called <strong>guaiacol</strong>.','When you add turnip extract, peroxidase uses H₂O₂ to oxidize guaiacol. A brown product forms.','As the solution darkens, less blue light passes through it. The colorimeter records <strong>higher absorbance</strong>.'],
+0:['Turnip peroxidase',12,'AP Biology &nbsp; / &nbsp; Enzyme assay','Turnip<br>peroxidase','What does a turnip do with hydrogen peroxide?','Turnip tissue contains an enzyme called peroxidase. To understand our experiment, start with what that enzyme does in a living plant.'],
+1:['Why the color changes',14,'The reaction','The cuvette holds the premix. Watch what happens when we add <strong>turnip extract</strong>.','When you add turnip extract, peroxidase uses H₂O₂ to oxidize guaiacol. A brown product forms.','As the solution darkens, less blue light passes through it. The colorimeter records <strong>higher absorbance</strong>.'],
 22:['Two samples, one final color',11,'Measuring rate','Imagine two samples that end up the same shade of brown after 150 seconds.','Watch the first 30 seconds. Which sample is forming brown product faster?'],
 2:['What to find at your bench',13,'At your bench','Every group starts with the <strong>pH 7 premix</strong> and the <strong>1× enzyme</strong>.','Keep all three enzyme concentrations on ice. Find the blank, the other premixes, four syringes, a micropipette and tips.','Choose who adds the enzyme and who clicks Collect. Start both at the same time.'],
 3:['Connect and save the file',18,'Graphical Analysis','Power on the colorimeter. In Chrome, open <strong>graphicalanalysis.app</strong> and connect to the ID printed on your sensor.','Set the rate to <strong>0.5 samples/s</strong> and stop after <strong>150 s</strong>. That gives you a reading every two seconds.','Choose <strong>Save As</strong> once to name the file on your desktop. Select 470 nm and let the instrument warm up for about five minutes.'],
@@ -949,7 +1089,11 @@ function render(){
  if(caption!==key){$('cover').innerHTML='<h1>'+d[3]+'</h1><p>'+d[t<.5?4:5]+'</p>';caption=key}
  }else{
  if(caption!==d[3+b]){caption=d[3+b];$('subtitle').innerHTML='<p>'+caption+'</p>';fitText($('subtitle').firstElementChild)}
- if((i===16||i===20)&&elapsed>.52){
+ if(i<0){
+ $('product').hidden=true
+ c.setTransform(2,0,0,2,0,0)
+ conceptFrame(c,i,t,'Plex')
+ }else if((i===16||i===20)&&elapsed>.52){
  $('product').hidden=true;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1100,700)
  label(550,141,i===16?'Class temperatures':'L-cysteine comparison',41,ink)
  label(550,325,i===16?'0°   10°   22°   37°   60°   100°C':'None      5 µL      10 µL',55,green)
