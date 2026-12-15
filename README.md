@@ -22,6 +22,17 @@ Independent, single-page HTML simulations. Each simulation has its own public UR
 <iframe src="https://stephenborish.github.io/simulations/peroxidase-lab-walkthrough.html" title="Peroxidase Lab Walkthrough" width="100%" height="720" style="border: 0; display: block;" allowfullscreen></iframe>
 ```
 
+## Enzyme Lab: Interactive Walkthrough
+
+Two versions of the turnip peroxidase lab walkthrough. Each step plays a short animation of the bench work, then asks a question.
+
+- [Student version](https://stephenborish.github.io/simulations/enzymelab/student/): students answer each check before moving on, write predictions, and see their score and predictions at the end.
+- [Class version](https://stephenborish.github.io/simulations/enzymelab/class/): for the projector. Each question appears on the video; click Reveal answer or press the space bar.
+
+```html
+<iframe src="https://stephenborish.github.io/simulations/enzymelab/student/" title="Enzyme Lab Walkthrough" width="100%" height="900" style="border: 0; display: block;" allowfullscreen></iframe>
+```
+
 ## Generate a public link and iframe code
 
 Use **link-generator.html**, included alongside this README:
