@@ -21,7 +21,7 @@ canvas{width:100%;height:100%;min-height:0;object-fit:contain}
 footer{flex-wrap:wrap;gap:1vh 1vw}input{width:100%;accent-color:var(--teal);margin:0;cursor:pointer}
 #go{min-width:10em}.muted{color:#506975;font-size:.85em}
 [hidden]{display:none!important}
-#check{position:absolute;inset:0;background:#f9faf6;z-index:2;display:flex;flex-direction:column;justify-content:center;padding:2vh 7vw;overflow:auto}
+#check{position:absolute;inset:0;background:#f9faf6;z-index:3;display:flex;flex-direction:column;justify-content:center;padding:2vh 7vw;overflow:auto}
 h2{font-size:min(3.65vw,6.4vh);margin:.45em 0 .6em}
 .choice{display:flex;align-items:center;gap:1em;border-top:1px solid #b9cccc;padding:.45em .6em;font-size:min(2vw,3.65vh);line-height:1.18}
 .choice b{font-size:.8em;border:1px solid #a3bcbc;border-radius:50%;padding:.35em .6em}
@@ -34,18 +34,59 @@ dialog::backdrop{background:#09233888}
 @media(max-aspect-ratio:11/10){
 main{grid-template-columns:100%;grid-template-rows:auto 1fr}article{padding:2vh 5vw 0}h1{font-size:5vw}p,#why,.choice{font-size:max(16px,2.65vw)}#cue{min-height:0}header,footer{padding:1vh 2vw}button{padding:.5em}strong,.muted{display:none}#check{justify-content:safe center}h2{font-size:5vw}#chapters{grid-template-columns:1fr}}
 @media(max-height:500px){header,footer{min-height:0;font-size:12px;padding:1vh 2vw}#check{justify-content:safe center}}
+body{--ink:#15272a;--teal:#ad3d11;background:#faf9f5;color:var(--ink);font-family:Arial,sans-serif}
+header,footer{padding:1.4vh 3vw;min-height:8.5vh}
+header{border-bottom:0}
+header strong{font-weight:800;letter-spacing:-.06em}
+header svg{display:none}
+header:before{content:"";width:1.8em;height:1.6em;background:repeating-linear-gradient(117deg,#ea5317 0 .31em,transparent .31em .54em);border-radius:.22em}
+button{border:1px solid #c5c6c0;border-radius:2em;padding:.62em 1.12em;font-weight:600}
+button:hover{background:#e9e8e3}
+main{margin:0 1.25vw;border-radius:1.35vw;overflow:hidden;grid-template-columns:39% 61%;background:radial-gradient(ellipse at 72% 25%,#fff 0,#eeede8 38%,transparent 69%),linear-gradient(122deg,#f1f0e9 30%,#deddd4 81%,#d3d4cc)}
+main:before{content:"";position:absolute;inset:0;background:linear-gradient(116deg,transparent 45%,#fff6 46%,#fff2 57%,transparent 58%,transparent 59%,#fff4 60%,#fff1 71%,transparent 72%);pointer-events:none}
+article{padding:0 0 0 3vw}
+h1,h2{font:750 min(4.13vw,7.4vh)/1.015 Arial;letter-spacing:-.065em;text-wrap:balance;margin:.38em 0}
+p{font-size:min(1.8vw,3.32vh);color:#2a3b3e;line-height:1.36}
+small{font-size:.91em;letter-spacing:.095em}
+#cue{color:#24383b;border:0;padding:0 0 0 1.05em;min-height:4.25em;margin-top:1.18em;font-size:min(1.66vw,3.14vh);position:relative}
+#cue:before{content:"";position:absolute;left:0;top:.15em;width:.47em;height:1.02em;background:#ed5618;transform:skew(-16deg)}
+#stage{position:relative;min-height:0}
+canvas{position:absolute;inset:0}#overlay{z-index:1}
+#go{background:#173435;border:0}
+#go:hover{background:#095654}
+#seek{accent-color:#dd4b13}
+#check{background:#eeeee7;padding:2vh 6vw}
+#check h2{font-size:min(3.4vw,6.4vh);max-width:24em}
+.choice{border:none;background:#fff;border-radius:.44em;margin:.18em 0;padding:.49em .85em}
+.choice b{border:none;background:#eeeee7}
+.correct{background:#c3ead8}
+.correct b{background:#005745;color:white}
+#music{border:none}
+@media(max-aspect-ratio:11/10){
+ main{grid-template-columns:100%}article{padding:2.5vh 5vw 0}
+ h1,#check h2{font-size:5.7vw}p,#cue{font-size:max(15px,2.45vw)}#cue{min-height:0}
+ header:before{display:none}button{padding:.5em}}
+
+#stage{align-self:center;aspect-ratio:11/7;width:97%;max-height:96%;justify-self:center;overflow:hidden;border-radius:1.3vw;background:radial-gradient(ellipse at 44% 26%,#fff 0,#efece6 54%,#d8d6cd 100%)}
+main{background:#faf9f5}
+main:before{display:none}
+canvas{object-fit:fill}
+article{padding:0 1.1vw 0 2vw}
+#chapter{display:inline-block}
+#cue{min-height:4.25em}
+@media(max-aspect-ratio:11/10){#stage{width:auto;height:96%;max-width:96%}article{padding:2vh 5vw 0}#cue{min-height:0}}
 </style>
 <header><svg width="36" height="38" viewBox="0 0 36 38" aria-hidden="true"><path d="M11 3h14m-12 0v12L3 31q-1 4 4 4h22q5 0 4-4L23 15V3" fill="none" stroke="#102e45" stroke-width="3"/><path d="M13 21h10l6 10H7" fill="#008582"/></svg><strong>Peroxidase lab</strong><button id="menu">Steps</button><button class="push" id="music">♫ Music on</button><button id="full">Full screen</button></header>
 <main>
 <article><small id="chapter"></small><h1 id="title"></h1><p id="info"></p><p id="cue" aria-live="polite"></p></article>
-<canvas width="2200" height="1400" aria-label="Animated lab demonstration"></canvas>
+<div id="stage"><canvas id="overlay" width="2200" height="1400" aria-label="Animated lab demonstration"></canvas><canvas id="product"></canvas></div>
 <section id="check" hidden aria-live="polite"></section>
 </main>
 <footer><input id="seek" aria-label="Scene position" type="range" min="0" max="1000" value="0">
 <button id="back">← Back</button><button id="replay">↺ Replay</button><span class="muted" id="time"></span>
 <span class="muted push">Space to play, pause or reveal</span><button id="skip">Show check</button><button id="go" class="primary">Start lab →</button></footer>
 <dialog><div class="row"><strong>Lab steps</strong><button id="close" class="push">Close</button></div><div id="chapters"></div></dialog>
-<script>
+<script src="three-lab.js"></script><script src="studio.js"></script><script>
 'use strict'
 const STEPS = [
  {id:'intro', ch:'Start', t:'Lab day'},
@@ -73,7 +114,7 @@ const STEPS = [
 ];
 // Each cue appears at a fraction of the scene's running time.
 const scenes=[
-['How fast does brown appear?','Follow a turnip enzyme reaction from the first drop to the graph.',7,'Watch the color of the solution.','What could we measure?'],
+['How fast does the color change?','Follow a turnip enzyme reaction from the first drop to the graph.',7,'Each cuvette shows a later point in the reaction.','What could we measure?'],
 ['From clear to brown','Turnip peroxidase uses hydrogen peroxide (H₂O₂) to oxidize guaiacol. The brown product is tetraguaiacol.',9,'Add peroxidase to the premix.','More brown product absorbs more 470 nm light.'],
 ['Check your station','Find the blank, three premixes, four syringes, a micropipette and fresh tips. Keep the enzyme tubes on ice.',9,'Find 1×, ½× and 2× enzyme.','For Investigation 4, get H₂O₂ from the shared table. Your teacher has the inhibitors.'],
 ['Connect the sensor','Open graphicalanalysis.app in Google Chrome. Power on the colorimeter and pair wirelessly using its printed ID.',11,'Match the ID on your device.','Set 0.5 samples/s for 150 s. Select 470 nm and allow about 5 min to warm up.'],
@@ -298,7 +339,7 @@ function pour(x,y,micro,f){
  group(x-dx,y-dy,1,()=>tube(0,h,s,null,'',micro,1-f,a),a)
  stream(x,y,micro?121:365-176*f,f)
 }
-function draw(){
+function fallback(){
  c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1100,700)
  c.lineCap='round'
  let f=ease(.31,.74),lift=1-ease(.45,.9),lid=ease(.04,.34)
@@ -418,54 +459,76 @@ function draw(){
  case 21:meter(0);tag(500,109,'470 nm   /   150 s   /   0.5 samples per second',green)
  }
 }
-// Original eight-bar arrangement. Schedule short notes ahead of playback
-// and let the master gain fade out whenever the class stops to discuss.
-let ac,master,echo,beat=0,next=0
+// Play the instrumental under the apparatus, then leave silence for discussion.
+let ac,master,bed,noise,previous=-1,sceneId=-1
+const track=new Audio('groove.mp3')
+track.loop=true
+const cues={
+ 1:[[.32,'press'],[.37,'drop']],3:[[.13,'press'],[.35,'pair']],
+ 4:[[.33,'pour']],5:[[.06,'slide'],[.86,'seat']],
+ 6:[[.05,'slide'],[.41,'press'],[.73,'pair'],[.83,'slide']],
+ 7:[[.33,'pour']],8:[[.06,'slide'],[.86,'seat']],9:[[.32,'press'],[.4,'drop']],
+ 10:[[.01,'slide'],[.2,'press']],14:[[.13,'drop'],[.87,'pair']],
+ 15:[[.33,'pour']],16:[[.33,'pour'],[.7,'slide'],[.94,'press']],
+ 17:[[.15,'press'],[.24,'drop'],[.64,'press'],[.72,'drop']],
+ 18:[[.16,'pour'],[.65,'pour']],19:[[.87,'pair']],20:[[.34,'press'],[.42,'drop'],[.7,'slide'],[.94,'press']]
+}
 function audio(){
  if(!sound||!window.AudioContext)return
  if(!ac){
- ac=new AudioContext()
- master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
- echo=ac.createDelay();echo.delayTime.value=.36
- let wet=ac.createGain();wet.gain.value=.19;echo.connect(wet);wet.connect(master)
+ ac=new AudioContext();master=ac.createGain();master.gain.value=0;master.connect(ac.destination)
+ bed=ac.createGain();bed.gain.value=.34;bed.connect(master)
+ ac.createMediaElementSource(track).connect(bed)
+ noise=ac.createBuffer(1,ac.sampleRate,ac.sampleRate)
+ let arr=noise.getChannelData(0)
+ for(let k=0;k<arr.length;k++)arr[k]=Math.random()*2-1
  }
  if(ac.state==='suspended')ac.resume().catch(()=>{})
 }
-function note(key,when,length,gain,type='sine'){
- const osc=ac.createOscillator(),env=ac.createGain()
- osc.type=type;osc.frequency.value=440*2**((key-69)/12)
- env.gain.setValueAtTime(.0001,when)
- env.gain.exponentialRampToValueAtTime(gain,when+Math.min(.09,length*.11))
- env.gain.exponentialRampToValueAtTime(.0001,when+length)
- osc.connect(env);env.connect(master);env.connect(echo)
- osc.start(when);osc.stop(when+length+.02)
+function effect(kind){
+ let start=ac.currentTime
+ function hit(delay,len,from,to,gain,air=false){
+ let source=air?ac.createBufferSource():ac.createOscillator(),env=ac.createGain(),f=source
+ if(air){source.buffer=noise;f=ac.createBiquadFilter();f.type='bandpass';source.connect(f)}
+ let now=start+delay
+ f.frequency.setValueAtTime(from,now);f.frequency.exponentialRampToValueAtTime(to,now+len)
+ env.gain.setValueAtTime(.0001,now);env.gain.exponentialRampToValueAtTime(gain,now+.004)
+ env.gain.exponentialRampToValueAtTime(.0001,now+len)
+ f.connect(env);env.connect(master);source.start(now);source.stop(now+len)
+ }
+ function click(delay){hit(delay,.05,3900,860,.42,true);hit(delay,.052,670,275,.16)}
+ if(kind==='slide'){hit(0,.65,780,2900,.22,true);click(.38)}
+ if(kind==='seat'){click(0);hit(.008,.12,1280,1220,.074);click(.05)}
+ if(kind==='press'){click(0);click(.089)}
+ if(kind==='drop'||kind==='pour')for(let j=0;j<(kind==='drop'?2:12);j++)hit(j*.071,.105,320+Math.random()*520,1750,.062)
+ if(kind==='pair'){hit(0,.22,660,660,.055);hit(.11,.29,990,990,.052)}
 }
-const harmony=[[38,53,57,60,64],[34,53,57,62,65],[41,53,57,60,67],[36,52,55,62,64],[38,53,57,60,65],[43,53,58,62,69],[34,53,57,60,65],[36,52,55,60,62]]
 function score(){
- if(!ac||!sound||phase!=='play')return
- if(next<ac.currentTime)next=ac.currentTime+.02
- while(next<ac.currentTime+.12){
- let bar=Math.floor(beat/8)%8,b=beat%8,ch=harmony[bar]
- if(b===0){
- note(ch[0],next,2.65,.19)
- ch.slice(1).forEach((k,j)=>note(k,next+j*.033,2.95,.063))
- }
- if(b===4)note(ch[0]+12,next,1.15,.08)
- let key=[1,0,3,4,0,2,0,3][b]
- if(key&&!(bar%2&&b===7)){
- note(ch[key]+12,next,1.42,.066,'triangle')
- note(ch[key]+24,next,.46,.014)
- }
- next+=60/168;beat++
- }
+ if(sceneId!==i||previous>t)previous=-1
+ if(ac&&sound)for(let [at,kind] of cues[i]||[])if(previous<at&&t>=at)effect(kind)
+ previous=t;sceneId=i
 }
+let fade
 function volume(){
- if(ac)master.gain.setTargetAtTime(sound&&phase==='play'?.36:0,ac.currentTime,.075)
- $('music').textContent=sound?'♫ Music on':'♫ Music off'
+ clearTimeout(fade)
+ const live=sound&&phase==='play'
+ if(ac){
+ master.gain.setTargetAtTime(live?1:0,ac.currentTime,.052)
+ if(live)track.play().catch(()=>{})
+ else fade=setTimeout(()=>track.pause(),280)
+ }
+ $('music').textContent=sound?'♫ Sound on':'Sound off'
  $('music').setAttribute('aria-pressed',sound)
 }
+
 let then=0
 const dialog=document.querySelector('dialog')
+let stage3D
+try{stage3D=studio(Lab3D)}catch(err){console.warn(err)}
+function draw(){
+ if(stage3D){try{stage3D();return}catch(err){console.warn(err);stage3D=null}}
+ $('product').hidden=true;fallback()
+}
 function render(){
  let d=scenes[i],cue=d[t<.49?3:4]
  if($('cue').textContent!==cue)$('cue').textContent=cue
@@ -492,7 +555,7 @@ function update(){
  volume();render()
  if(phase==='predict')$('cue').textContent='Discuss your reasoning before we begin.'
 }
-function set(p){phase=p;then=performance.now();update()}
+function set(p){previous=t;sceneId=i;phase=p;then=performance.now();update()}
 function load(n,auto=true){
  i=Math.min(21,Math.max(0,n));t=0
  if(auto)audio()
