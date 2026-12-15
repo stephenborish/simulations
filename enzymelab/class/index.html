@@ -205,9 +205,9 @@ canvas{width:100%;height:100%;object-fit:contain;position:absolute;inset:0}
 #photo{position:absolute;inset:0;background:url('turnip.webp') center center/cover;opacity:0;transition:none}
 .hero #photo{opacity:1}
 .hero #stage{opacity:0}
-#folio{position:absolute;top:4.3%;left:3.5%;font:bold .98em Plex;letter-spacing:.105em;text-transform:uppercase;color:#1437d3;z-index:2;max-width:22vw;line-height:1.4}
-#folio:before{content:'';display:block;width:3.3em;height:4px;background:#1437d3;margin-bottom:.62em}
-.hero #folio{color:#ffffff;max-width:75%}
+
+
+
 #subtitle{position:absolute;bottom:0;left:0;right:0;height:20%;background:#ffffff;display:grid;place-items:center;text-align:center;padding:0 5%;font:500 min(2.6vw,4.45vh)/1.24 Plex;text-wrap:balance;z-index:2}
 #subtitle strong{color:#1437d3}
 #subtitle p{margin:0;max-width:52em;}
@@ -221,9 +221,9 @@ footer{background:#ffffff;padding:0 2vw 1.3vh;position:relative}
 nav{display:flex;align-items:center;gap:.25vw;padding-top:.45vh}
 #go{background:#1437d3;color:#ffffff;min-width:9em;font-weight:700;border-radius:.2em}
 #go:hover{background:#081d8f}
-#time{margin-left:auto;color:#41485e;font-variant-numeric:tabular-nums}
+
 #check{position:absolute;inset:0;padding:5vh 7vw;background:#122fc7;display:grid;align-content:center;gap:2vh;overflow:auto;z-index:5;}
-#check small{color:#ffffff;letter-spacing:.12em;text-transform:uppercase;font-weight:bold;font-size:1.02em}
+
 #check h2{font-size:min(4vw,7.1vh);margin:.15em 0 .35em}
 #check p{font-size:min(2.3vw,4.15vh);margin:0;line-height:1.3;color:#ffffff}
 .choice{border-top:1px solid #ffffff55;font-size:min(2vw,3.6vh);padding:.42em 0 0;display:flex;gap:1.1em}
@@ -234,30 +234,30 @@ dialog::backdrop{background:#000a}
 #chapters{display:grid;grid-template-columns:1fr 1fr;margin-top:.8em}
 #chapters button{text-align:left;border-top:1px solid #fff2;font-size:clamp(16px,1.14vw,22px)}
 .current{color:#b1dcff}#close{margin-left:auto}
-#key{color:#495269;font-size:.9em;margin:0 1.2em}
+
 @keyframes appear{from{opacity:0}to{opacity:1}}
-@media(max-aspect-ratio:13/10){#folio{font-size:.8em;top:2%;max-width:90%}#stage{top:8%}#key,#time{display:none}#go{margin-left:auto}}
+@media(max-aspect-ratio:13/10){#stage{top:8%}#go{margin-left:auto}}
 @media(max-width:780px){button{padding:.65em .48em}nav{flex-wrap:wrap}#go{min-width:7em}#chapters{grid-template-columns:1fr}#check{align-content:safe center}}
 @media(max-aspect-ratio:1/1){
 #photo{background-position:75% center}#cover{inset:auto 0 0;padding:13vh 6vw 6vh;background:linear-gradient(transparent,#080806ef 43%)}
 h1{font-size:9vw}#cover p,#subtitle,#check p,.choice{font-size:clamp(17px,4.6vw,26px)}
-#check h2{font-size:7vw}#stage{bottom:29%}#subtitle{height:29%;padding:0 4%}#folio{font-size:.85em}.hero #folio{text-shadow:0 1px 4px #000}}
+#check h2{font-size:7vw}#stage{bottom:29%}#subtitle{height:29%;padding:0 4%}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #check.over{inset:80% 0 0;padding:0 3vw;text-align:center;background:#ffffff;place-items:center}
 #check.over h2,#check.over p{font:500 min(2.38vw,4.1vh)/1.22 Plex;margin:0;letter-spacing:0;text-wrap:balance}
 #check.over h2{color:#1437d3}
 #check.over p{color:white}
 @media(max-aspect-ratio:1/1){#check.over{inset:71% 0 0}#check.over h2,#check.over p{font-size:clamp(16px,4.7vw,25px)}}
-@media(min-aspect-ratio:13/10){#folio{max-width:17vw}}
+@media(min-aspect-ratio:13/10){}
 main.hero{background:#1238ce;color:white}
 #photo{inset:0 0 0 49%;background-position:89% center}
 #cover{inset:13% 52% 3% 3.45%;align-content:center}
 h1{font:400 min(8.35vw,14.2vh)/1.04 Anton,sans-serif;letter-spacing:-.012em;text-transform:uppercase}
 #cover p{font-size:min(2.1vw,3.75vh);max-width:19em;line-height:1.2;margin:1.15em 0 0;min-height:4.85em;text-wrap:pretty}
-#folio{font:700 1em/1.2 Plex,sans-serif;letter-spacing:.025em;top:5.2%;left:3.45%;max-width:17vw}
-#folio:before{content:none}
-.hero #folio{border-top:2px solid white;width:41.95%;padding-top:.65em}
-.hero #folio:after{content:"470 nm";float:right;text-transform:none}
+
+
+
+
 #subtitle{background:#1136c9;color:white;font-size:min(2.45vw,4.1vh);line-height:1.22}
 #subtitle strong{color:white;font-weight:700;text-decoration:underline;text-underline-offset:.15em;text-decoration-color:#9fbaff;text-decoration-thickness:.09em;white-space:normal}
 #check{color:white}
@@ -274,24 +274,59 @@ button:hover{background:#e8edff}dialog button:hover{background:#233f7b}
 #seek::-moz-range-thumb{width:8px;height:14px;border:0;border-radius:0;background:#10269f}
 footer{padding-bottom:1vh}
 nav{padding-top:0}
-@media(max-aspect-ratio:13/10){#folio{top:2%;max-width:95%;font-size:.84em}.hero #folio{top:5%}#photo{background-position:95% center}}
+@media(max-aspect-ratio:13/10){#photo{background-position:95% center}}
 @media(max-aspect-ratio:1/1){
  #photo{inset:0 0 53%;background-position:87% 61%;background-size:cover;background-repeat:no-repeat}
  #cover{inset:54% 4% 0;background:none;align-content:center;padding:0;grid-template-columns:1fr}
  h1{font-size:min(14.5vw,8.1vh);line-height:1.04}
  #cover p{font-size:min(4.5vw,2.6vh);min-height:4.7em;margin:.6em 0 0;max-width:35em}
- .hero #folio{display:none}#subtitle{font-size:clamp(16px,4.3vw,25px)}
+ #subtitle{font-size:clamp(16px,4.3vw,25px)}
 }
+
+#cover{inset:0 52% 0 3.45%}
+#cover p{min-height:0;font-size:min(2.45vw,4.48vh);max-width:19em}
+#stage{inset:0 0 22%}
+#subtitle,#check.over{height:22%;top:auto;bottom:0;padding:0 3vw;overflow:hidden}
+#subtitle,#check.over h2,#check.over p{font-size:min(3vw,5vh);line-height:1.16}
+#check:not(.over){padding:4vh 5vw;align-content:safe center}
+#check:not(.over) h2{font-size:min(4.2vw,7.4vh)}
+.choice{font-size:min(2.42vw,4.12vh)}
+#check:not(.over) p{font-size:min(2.52vw,4.4vh)}
+footer{padding:.4vh 1.45vw}
+footer nav{display:flex;flex-wrap:nowrap;align-items:center;gap:.2vw}
+footer button,footer #go{height:clamp(42px,6.6vh,84px);min-width:0;display:grid;place-items:center;padding:0;flex:none;width:clamp(42px,4.1vw,84px);margin:0}
+footer button svg{width:55%;height:55%;pointer-events:none}
+footer #go.word{width:auto;padding:0 1.15em;white-space:nowrap;font-size:clamp(17px,1.48vw,34px)}
+footer #seek{flex:1;min-width:30px;margin:0 1.1vw;height:32px}
+footer #seek:disabled{visibility:hidden}
+@media(max-width:660px){
+ footer button,footer #go{width:37px;height:42px}
+ footer #go.word{padding:0 .55em;font-size:16px}
+ footer #seek{margin:0 1vw;min-width:0}
+}
+@media(max-aspect-ratio:1/1){
+ #cover{inset:54% 4% 0}
+ #cover p{font-size:min(4.85vw,2.7vh);margin-top:.55em}
+ #stage{inset:0 0 32%}
+ #subtitle,#check.over{height:32%}
+ #subtitle,#check.over h2,#check.over p{font-size:clamp(18px,5.2vw,32px)}
+ #check:not(.over) h2{font-size:6.3vw}
+ .choice,#check:not(.over) p{font-size:4.7vw}
+}
+
+@media(max-width:355px){footer button{width:32px}footer #go.word{font-size:15px;padding:0 .35em}}
 </style>
 <main id="scene" class="hero">
 <div id="photo"></div>
 <div id="stage"><canvas id="overlay" width="2200" height="1400"></canvas><canvas id="product"></canvas></div>
-<div id="folio"></div><div id="cover"></div>
+<div id="cover"></div>
 <div id="subtitle" aria-live="polite"></div><section id="check" aria-live="polite" hidden></section>
 </main>
-<footer>
+<footer><nav aria-label="Playback">
+<button id="menu"></button><button id="back"></button><button id="go">Start</button><button id="skip"></button><button id="replay"></button>
 <input id="seek" aria-label="Position in scene" type="range" min="0" max="1000" value="0">
-<nav><button id="menu">Scenes</button><button id="back">← Back</button><button id="replay">Replay</button><button id="music">Lab sounds on</button><button id="full">Full screen</button><span id="time"></span><span id="key">Space to pause or continue</span><button id="skip">Next</button><button id="go">Start</button></nav></footer>
+<button id="music"></button><button id="full"></button>
+</nav></footer>
 <dialog><nav><label><input type="checkbox" id="all"> Pause for every check</label><button id="close">Close</button></nav><div id="chapters"></div></dialog>
 <script src="three-lab.js"></script><script src="studio.js"></script><script>
 'use strict'
@@ -342,14 +377,14 @@ function rect(x,y,w,h,r,f,b,d){c.beginPath();c.roundRect(x,y,w,h,r);paint(f,b,d)
 function oval(x,y,w,h,f,b,d){c.beginPath();c.ellipse(x,y,w,h,0,0,pi*2);paint(f,b,d)}
 function path(p,f,b,d){c.beginPath();for(let j=0;j<p.length;j+=2)c.lineTo(p[j],p[j+1]);paint(f,b,d)}
 function label(x,y,str,size=30,color=ink,weight=650,align='center'){
- c.font=weight+' '+size+'px Plex';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)
+ c.font=weight+' '+(size<34?Math.min(34,size*1.16):size)+'px Plex';c.fillStyle=color;c.textAlign=align;c.textBaseline='middle';c.fillText(str,x,y)
 }
 function shadow(x,y,w,h){
  group(x,y,1,()=>{c.scale(w,h);let g=c.createRadialGradient(0,0,0,0,0,1);g.addColorStop(0,'#17344a52');g.addColorStop(1,'#17344a00');oval(0,0,1,1,g)})
 }
 function tag(x,y,str,col=ink){
- c.font='bold 29px Plex';let w=c.measureText(str).width+46
- rect(x-w/2,y-28,w,56,0,col);label(x,y+1,str,29,white)
+ c.font='bold 35px Plex';let w=Math.min(1080,c.measureText(str).width+42);x=Math.min(1090-w/2,Math.max(10+w/2,x))
+ rect(x-w/2,y-31,w,62,0,col);label(x,y+1,str,35,white)
 }
 function pulse(x,y,r){
  oval(x,y,r+6*Math.sin(t*34),r+6*Math.sin(t*34),null,'#ffbd39',6)
@@ -695,10 +730,33 @@ function score(){
  if(ac&&sound)for(let [at,kind] of cues[i]||[])if(previous<at*speed&&t>=at*speed)effect(kind)
  previous=t;sceneId=i
 }
+const symbols={
+ menu:'M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12',
+ back:'M5 5v14M19 5L8 12l11 7Z',
+ next:'M19 5v14M5 5l11 7-11 7Z',
+ replay:'M4 10a8 8 0 1 1 1 7M4 4v6h6',
+ sound:'M3 9h4l5-4v14l-5-4H3ZM16 9q3 3 0 6M19 6q6 6 0 12',
+ mute:'M3 9h4l5-4v14l-5-4H3ZM16 9l6 6m0-6-6 6',
+ full:'M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5',
+ exit:'M9 3v6H3m18 0h-6V3M3 15h6v6m6 0v-6h6',
+ play:'M6 4l13 8-13 8Z', pause:'M8 5v14M16 5v14',
+ discuss:'M3 4h18v13H11l-6 4v-4H3Z M8 10h.1m4 0h.1m4 0h.1'
+}
+function control(id,title,k){
+ const el=$(id)
+ el.title=title;el.setAttribute('aria-label',title)
+ el.classList.toggle('word',!k)
+ if(!k){el.textContent=title;return}
+ el.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" fill="'+(k==='play'?'currentColor':'none')+'" stroke-width="'+(k==='pause'?4:2)+'"><path d="'+symbols[k]+'"/></svg>'
+}
+control('menu','Choose scene','menu')
+control('back','Previous scene (Left arrow)','back')
+control('replay','Replay scene','replay')
+control('full','Full screen','full')
 function volume(){
  const live=sound&&phase==='play'
  if(ac)master.gain.setTargetAtTime(live?.72:0,ac.currentTime,.018)
- $('music').textContent=sound?'Lab sounds on':'Lab sounds off'
+ control('music',sound?'Mute lab sounds':'Enable lab sounds',sound?'sound':'mute')
  $('music').setAttribute('aria-pressed',sound)
 }
 // Order is independent of the apparatus identifiers. Each beat gets its own dwell time.
@@ -707,7 +765,7 @@ const story={
 0:['Turnip peroxidase',12,'AP Biology &nbsp; / &nbsp; Enzyme assay','Turnip<br>peroxidase','How fast can a turnip break down hydrogen peroxide?','Plant cells make peroxide during metabolism. Too much can damage them. How could we measure how quickly peroxidase removes it?'],
 1:['Why the color changes',14,'The reaction','The premix contains hydrogen peroxide and a colorless compound called <strong>guaiacol</strong>.','When you add turnip extract, peroxidase uses H₂O₂ to oxidize guaiacol. A brown product forms.','As the solution darkens, less blue light passes through it. The colorimeter records <strong>higher absorbance</strong>.'],
 22:['Two samples, one final color',11,'Measuring rate','Imagine two samples that end up the same shade of brown after 150 seconds.','Watch the first 30 seconds. Which sample is forming brown product faster?'],
-2:['What to find at your bench',13,'At your bench','To compare rates fairly, every group needs the same starting conditions. Find the <strong>pH 7 premix</strong> and the <strong>1× enzyme</strong>.','Keep all three enzyme concentrations on ice. Find the blank, the other premixes, four syringes, a micropipette and tips.','Decide who will add the enzyme and who will start recording. Those two actions need to happen together.'],
+2:['What to find at your bench',13,'At your bench','Every group starts with the <strong>pH 7 premix</strong> and the <strong>1× enzyme</strong>.','Keep all three enzyme concentrations on ice. Find the blank, the other premixes, four syringes, a micropipette and tips.','Choose who adds the enzyme and who clicks Collect. Start both at the same time.'],
 3:['Connect and save the file',18,'Graphical Analysis','Power on the colorimeter. In Chrome, open <strong>graphicalanalysis.app</strong> and connect to the ID printed on your sensor.','Set the rate to <strong>0.5 samples/s</strong> and stop after <strong>150 s</strong>. That gives you a reading every two seconds.','Choose <strong>Save As</strong> once to name the file on your desktop. Select 470 nm and let the instrument warm up for about five minutes.'],
 4:['What the blank removes',10,'Calibration','Even a clean cuvette and a clear solution affect how much light reaches the sensor. How can we account for that?','Use a syringe to put <strong>3.0 mL of BLANK</strong> into a clean cuvette. This will be our reference.'],
 5:['Follow the light path',9,'Calibration','Grip the two ridged faces. Wipe the clear faces so that fingerprints won’t block the beam.','Slide the cover open. Lower the cuvette with a <strong>clear face toward the arrow</strong> and the ridges facing front and back.'],
@@ -715,23 +773,23 @@ const story={
 7:['Build the reference trial',10,'01  /  Enzyme concentration','Your first run will be the comparison for all four investigations. Start at <strong>pH 7 and 22°C</strong>.','Measure <strong>2.5 mL of pH 7 premix</strong> into the cuvette. It contains the buffer, guaiacol and peroxide. What’s missing?'],
 8:['Get ready to record',7,'01  /  Enzyme concentration','Seat the cuvette with the clear face aligned. Leave the cover open.','Before anyone adds enzyme, the person at the computer should be ready to click <strong>Collect</strong>.'],
 9:['Start the reaction',5,'01  /  Enzyme concentration','With a fresh tip, add <strong>500 µL of 1× enzyme</strong> directly into the cuvette. Mix gently. Keep the well dry.'],
-10:['Capture the first seconds',11,'01  /  Enzyme concentration','Close the lid and click <strong>Collect</strong> immediately.','The clock on the graph starts when you click. The reaction started when you mixed.','After 150 seconds, click <strong>Save</strong>. Switch to one graph and turn on the data table.'],
-24:['Read the slope',14,'Reading your data','In the data table, open the three dots beside Data Set 1. Rename it <strong>1× · pH 7 · 22°C · no inhibitor</strong>.','Choose a straight portion near the start of the curve. In this example, absorbance rises from 0.05 to 0.25 in 20 seconds.','The slope is <strong>0.20 ÷ 20 s = 0.010 absorbance/s</strong>. Use the linear portion of each of your own runs.'],
+10:['Capture the first seconds',11,'01  /  Enzyme concentration','Close the lid and click <strong>Collect</strong> immediately.','Mixing starts the reaction. Clicking Collect starts the clock.','After 150 seconds, click <strong>Save</strong>. Switch to one graph and turn on the data table.'],
+24:['Read the slope',14,'Reading your data','Under the three dots beside Data Set 1, rename the run <strong>1× · pH 7 · 22°C · no inhibitor</strong>.','Choose a straight portion near the start of the curve. In this example, absorbance rises from 0.05 to 0.25 in 20 seconds.','The slope is <strong>0.20 ÷ 20 s = 0.010 absorbance/s</strong>. Use the linear portion of each of your own runs.'],
 11:['Compare enzyme amounts',16,'01  /  Enzyme concentration','Empty into waste. Rinse, drain and dry the outside. Repeat with <strong>½× and then 2× enzyme</strong>, using fresh tips.','Keep the enzyme volume at 500 µL, the premix at 2.5 mL and the temperature at 22°C. Save and name each run.','Overlay all three traces for your video. Compare their slopes. If a curve levels off, how could you test what ran out?'],
 23:['One run, four comparisons',13,'Your reference trial','You’ve changed how much enzyme is present. Now keep that amount constant and change its surroundings.','Look at the name of the first data set. It already contains the middle pH, room temperature and the no-inhibitor condition.','Keep that run. You’ll use it again in every comparison that follows.'],
 12:['Change the pH',15,'02  /  pH','Keep <strong>1× enzyme at 22°C</strong>. Run pH 3 and pH 11 separately, using 2.5 mL of each premix and 500 µL of enzyme.','Use the first run for pH 7. Save each new run and clean the cuvette between trials.','Plot rate against pH. Which of the three conditions gave the highest rate? Next we’ll put pH back at 7.'],
-13:['Prepare for the water bath',13,'03  /  Temperature','Each group contributes one temperature. Use your first run for 22°C. For a bath, mark both tubes with your group number.','Put <strong>2.5 mL of pH 7 premix</strong> in the test tube and <strong>500 µL of 1× enzyme</strong> in the microtube. Why keep them apart?'],
-14:['Bring both tubes to temperature',11,'03  /  Temperature','Use tongs or a test tube holder for the 60°C and 100°C baths. Leave both tubes in your assigned bath for <strong>3 minutes</strong>.','The timer here is accelerated. Both solutions need to reach the bath temperature before they meet.'],
+13:['Prepare for the water bath',13,'03  /  Temperature','Use Trial 1 for 22°C. For an assigned bath, mark both tubes with your group number.','Put <strong>2.5 mL of pH 7 premix</strong> in the test tube and <strong>500 µL of 1× enzyme</strong> in the microtube. Why keep them apart?'],
+14:['Bring both tubes to temperature',11,'03  /  Temperature','Use tongs or a test tube holder for the 60°C and 100°C baths. Leave both tubes in your assigned bath for <strong>3 minutes</strong>.','Both solutions need to reach the bath temperature before mixing. The timer is sped up.'],
 15:['Move quickly',6,'03  /  Temperature','Transfer all the premix into a clean cuvette and seat it in the colorimeter. Work quickly to limit temperature change.'],
-16:['Combine the class results',14,'03  /  Temperature','Add all the enzyme from the microtube. Close the lid and click <strong>Collect</strong> immediately.','Save the run. One person per group must add your temperature data to <strong>tinyurl.com/borishenzyme</strong> today.','Use the class results to compare six temperatures. Could a low rate by itself prove that the enzyme denatured?'],
+16:['Combine the class results',14,'03  /  Temperature','Add all the enzyme from the microtube. Close the lid and click <strong>Collect</strong> immediately.','Save the run. Have one person add your temperature data to <strong>tinyurl.com/borishenzyme</strong> today.','Use the class results to compare six temperatures. Could a low rate by itself prove that the enzyme denatured?'],
 17:['Change the order of addition',12,'04  /  L-cysteine','Until now the enzyme went in last. This time the enzyme needs time with L-cysteine <strong>before</strong> the reaction starts.','Divide a paper towel into sides 1 and 2. Put a new cuvette on each side. Add <strong>500 µL of 1× enzyme</strong> to each.'],
-18:['Two doses of L-cysteine',12,'04  /  L-cysteine','Raise your hand. Dr. Borish will add <strong>2.0 mL</strong> of the matching inhibitor solution to each cuvette.','Both solutions contain pH 7 buffer and guaiacol. The first contains 5 µL of L-cysteine solution and the second contains 10 µL.'],
+18:['Two doses of L-cysteine',12,'04  /  L-cysteine','Raise your hand. Dr. Borish will add <strong>2.0 mL</strong> of the matching inhibitor solution to each cuvette.','Both contain pH 7 buffer and guaiacol. The L-cysteine volumes are 5 µL in 1 and 10 µL in 2.'],
 19:['Wait before adding peroxide',10,'04  /  L-cysteine','Leave each cuvette on the bench for <strong>2 minutes</strong>. The clock here is sped up.','Get H₂O₂ from the shared table. Keep it separate until you’re ready to record each run.'],
 20:['Run one cuvette at a time',16,'04  /  L-cysteine','Seat cuvette 1. With a fresh tip add <strong>500 µL of H₂O₂</strong>, mix gently, close the lid and click Collect.','Save the first run. Repeat the entire sequence for cuvette 2 with a new tip. Empty both into waste and rinse.','Compare both slopes with your original 1× run. That run had no L-cysteine.'],
 21:['Back to the question',10,'At your bench','What counts<br>as faster?','Use the slope of absorbance versus time to defend your answer. Show the traces together so we can see the evidence.','Choose who will pipette and who will click Collect. Start by matching the sensor ID in Chrome.']
 }
 const prompts={
-22:['Both finish at the same absorbance. Which reaction was faster at the start?','A has the steeper initial slope. A single reading at 150 seconds would hide that difference.'],
+22:['Both finish at the same absorbance. Which reaction was faster at the start?','A has the steeper initial slope. The final reading alone hides that difference.'],
 6:['A group calibrates correctly, then presses Cal again with a brown sample inside. What changes?','The brown sample becomes the new zero. Later readings will use a different reference. Calibrate once with the blank.'],
 24:['If you double the enzyme concentration but still add 500 µL, what do you predict will happen to the initial slope?','With enough substrate, more active sites can form product per second. Compare the slopes to see whether the change is proportional.'],
 23:['Which two pH trials do you still need? Predict which pH will give the fastest reaction and explain why.','Run pH 3 and pH 11. Your 1× run at 22°C already gives you pH 7. Use all three measured slopes to test your prediction.'],
@@ -786,6 +844,22 @@ function reference(){
  label(694,y,'vs.',26,'#424e69');c.restore()
  }
 }
+// Use the largest caption size that fits, including after fullscreen changes.
+function fitText(el){
+ if(!el||el.parentElement.hidden)return
+ const box=el.parentElement
+ el.style.fontSize=''
+ let size=parseFloat(getComputedStyle(el).fontSize)
+ while(size>14&&(el.offsetHeight>box.clientHeight-10||el.scrollWidth>box.clientWidth)){
+  el.style.fontSize=(--size)+'px'
+ }
+}
+function fitCurrent(){
+ fitText($('subtitle').firstElementChild)
+ if($('check').classList.contains('over'))fitText($('check').firstElementChild)
+}
+window.addEventListener('resize',fitCurrent)
+document.fonts.ready.then(fitCurrent)
 function current(){return story[i]}
 function n(){return order.indexOf(i)}
 function render(){
@@ -799,7 +873,7 @@ function render(){
  let key=i+'-'+(t<.5?0:1)
  if(caption!==key){$('cover').innerHTML='<h1>'+d[3]+'</h1><p>'+d[t<.5?4:5]+'</p>';caption=key}
  }else{
- if(caption!==d[3+b]){caption=d[3+b];$('subtitle').innerHTML='<p>'+caption+'</p>'}
+ if(caption!==d[3+b]){caption=d[3+b];$('subtitle').innerHTML='<p>'+caption+'</p>';fitText($('subtitle').firstElementChild)}
  if((i===16||i===20)&&elapsed>.52){
  $('product').hidden=true;c.setTransform(2,0,0,2,0,0);c.clearRect(0,0,1100,700)
  label(550,141,i===16?'Class temperatures':'L-cysteine comparison',41,ink)
@@ -826,7 +900,7 @@ function render(){
  }
  t=elapsed
  $('seek').value=Math.round(1000*t)
- $('time').textContent=(n()+1)+' / '+order.length
+
 }
 function getQuestion(){
  let s=STEPS[i]
@@ -834,22 +908,22 @@ function getQuestion(){
  return prompts[i]
 }
 function update(){
- const d=current(),asking=phase==='ask',revealed=phase==='answer',checking=asking||revealed
+ const asking=phase==='ask',revealed=phase==='answer',checking=asking||revealed
  $('scene').classList.toggle('hero',i===0||i===21)
- $('folio').innerHTML=d[2]
+
  $('check').hidden=!checking
  $('back').disabled=n()===0
- $('go').textContent=({ready:'Start film',play:'Pause',pause:'Resume',ask:'Reveal answer',answer:'Continue',end:'Start over'})[phase]
+ control('go',({ready:'Start',play:'Pause (Space)',pause:'Resume (Space)',ask:'Reveal answer',answer:'Continue',end:'Start over'})[phase],phase==='play'?'pause':phase==='pause'?'play':null)
  $('skip').hidden=checking||phase==='end'
- $('skip').textContent=getQuestion()?'Discuss':i===21?'Finish':'Next →'
+ control('skip',getQuestion()?'Show question':i===21?'Finish':'Next scene',getQuestion()?'discuss':'next')
  $('seek').disabled=checking
  if(checking){
  let [q,why,s]=active
  $('check').classList.toggle('over',!s)
  if(!s){
  render()
- $('check').innerHTML=revealed?'<p>'+why+'</p>':'<h2>'+q+'</h2>'
- }else $('check').innerHTML='<small>'+d[2]+'</small><h2>'+q+'</h2>'+(s?s.o.map((o,j)=>'<div class="choice '+(revealed?(s.a===j?'correct':'dim'):'')+'"><b>'+('ABC'[j])+'</b>'+o+(revealed&&j===s.a?' ✓':'')+'</div>').join(''):'')+(revealed?'<p>'+why+'</p>':'')
+ $('check').innerHTML=revealed?'<p>'+why+'</p>':'<h2>'+q+'</h2>';fitCurrent()
+ }else $('check').innerHTML='<h2>'+q+'</h2>'+(s?s.o.map((o,j)=>'<div class="choice '+(revealed?(s.a===j?'correct':'dim'):'')+'"><b>'+('ABC'[j])+'</b>'+o+(revealed&&j===s.a?' ✓':'')+'</div>').join(''):'')+(revealed?'<p>'+why+'</p>':'')
  }
  volume()
  if(!checking)render()
@@ -894,10 +968,10 @@ $('full').onclick=async()=>{
  try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
  catch{$('full').hidden=true}
 }
-document.onfullscreenchange=()=>$('full').textContent=document.fullscreenElement?'Exit full screen':'Full screen'
+document.onfullscreenchange=()=>control('full',document.fullscreenElement?'Exit full screen':'Full screen',document.fullscreenElement?'exit':'full')
 if(!document.fullscreenEnabled)$('full').hidden=true
 order.forEach((id,k)=>{
- let btn=document.createElement('button');btn.textContent=(k+1)+'  '+story[id][0]
+ let btn=document.createElement('button');btn.textContent=(k+1)+'  '+story[id][0];btn.title=story[id][2]
  btn.onclick=()=>{dialog.close();load(id)}
  $('chapters').append(btn)
 })
