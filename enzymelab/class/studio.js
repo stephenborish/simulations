@@ -67,8 +67,8 @@ function studio(T){
  }
  function callout(obj,title,x,y){
  let [a,b]=point(obj)
- path([a,b,x,y],null,'#fff',6);path([a,b,x,y],null,'#aa3b14',2)
- oval(a,b,9,9,'#ef571c','#fff',3);tag(x,y,title,'#182729')
+ path([a,b,x,y],null,'#fff',6);path([a,b,x,y],null,'#1238ce',2)
+ oval(a,b,9,9,'#1238ce','#fff',3);tag(x,y,title,'#1238ce')
  }
  function cell(p,x,y,z,ml){
  let obj=group(p,x,y,z),g=mat(0x96b9c9,.09,.37,.19),edge=mat(0x7896a6,.1,.65,.68)
