@@ -1,8 +1,7 @@
 {
  "name":"simulation-credit",
- "main":"worker.mjs",
+ "main":"live.js",
  "compatibility_date":"2025-09-01",
  "workers_dev":true,
- "durable_objects":{"bindings":[{"name":"JOURNAL","class_name":"Journal"}]},
- "migrations":[{"tag":"v1","new_sqlite_classes":["Journal"]}]
+ "d1_databases":[{"binding":"JOURNAL","database_name":"simulation-credit","database_id":"YOUR_D1_ID"}]
 }
