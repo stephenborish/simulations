@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // Bound exclusively to a private teacher workbook. No web deployment.
 const app=PropertiesService.getScriptProperties()
 const columns=['Assignment','Section','School email','Student','Status','Steps','Correct','First try','Elapsed','Completed','Invitation','Reminder','Last action','Simulation','Record']
