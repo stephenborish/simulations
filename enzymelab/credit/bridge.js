@@ -24,7 +24,13 @@ function record(action,value,accept){
   working=false
   message('Couldn’t confirm your progress. Reconnect and check the last saved step.','Check progress',openLab)
  }
- google.script.run.withFailureHandler(recover).withSuccessHandler(snapshot=>{
+ const controller=new AbortController()
+ const timeout=setTimeout(()=>controller.abort(),15000)
+ fetch('https://'+creditHost+'/step',{
+  method:'POST',headers:{'Content-Type':'application/json'},credentials:'omit',referrerPolicy:'no-referrer',
+  body:JSON.stringify({token:linkToken,device:deviceKey,rev:revision,action,value}),
+  signal:controller.signal
+ }).then(r=>{if(!r.ok)throw Error();return r.json()}).then(snapshot=>{
   working=false
   if(snapshot.error==='link')return message('Open the private lab link your teacher gave you.')
   if(snapshot.error==='device')return message('This link was started in another browser. Use that browser or ask your teacher for a replacement link.')
@@ -33,7 +39,7 @@ function record(action,value,accept){
   revision=snapshot.rev
   gate.close()
   accept(snapshot)
- }).labEvent(linkToken,deviceKey,revision??-1,action,value)
+ }).catch(recover).finally(()=>clearTimeout(timeout))
 }
 function openLab(){
  record('open',null,state=>{
@@ -48,8 +54,10 @@ function openLab(){
  })
 }
 message('Checking your link…')
-google.script.url.getLocation(loc=>{
- linkToken=loc.hash
+const [creditHost,creditToken]=location.hash.slice(1).split('/')
+function enterLab(){
+ if(!/^[a-z0-9-]+[.][a-z0-9-]+[.]workers[.]dev$/.test(creditHost))return message('Open the complete link from your assignment email.')
+ linkToken=creditToken
  if(!/^[a-f0-9]{64}$/.test(linkToken))return message('Open the private lab link your teacher gave you.')
  try{
   const key='lab:'+linkToken
@@ -60,4 +68,5 @@ google.script.url.getLocation(loc=>{
    message('Use this browser to finish the lab. Your progress will be saved.','Begin lab',openLab)
   }else openLab()
  }catch{message('This browser blocks local storage. Open your link in a regular browser window that allows site storage.')}
-})
+}
+enterLab()

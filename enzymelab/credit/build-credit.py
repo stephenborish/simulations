@@ -32,6 +32,4 @@ change('You answered all ', 'Credit recorded. You answered all ')
 change('if(student)restore()\nupdate();',read('bridge.js')+'\n')
 assert '</script' not in js
 html=html.replace('<script src="../class/player.js"></script>','<script>'+js+'</script>').replace('../class/','https://stephenborish.github.io/simulations/enzymelab/class/')
-server=read('server.gs').replace('MANIFEST',read('manifest.json')).replace('PLAYER_HTML',json.dumps(html,ensure_ascii=False))
-(base/'Lab-Credit.txt').write_text(server)
-(base/'preview.html').write_text(html)
+(lab/'assigned/index.html' if lab else base/'assigned.html').write_text(html)
