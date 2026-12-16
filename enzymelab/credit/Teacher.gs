@@ -1,3 +1,4 @@
+/** @OnlyCurrentDoc */
 // Bound exclusively to a private teacher workbook. No web deployment.
 const app=PropertiesService.getScriptProperties()
 const columns=['Assignment','Section','School email','Student','Status','Steps','Correct','First try','Elapsed','Completed','Invitation','Reminder','Last action','Simulation','Record']
@@ -297,4 +298,24 @@ el('send').onclick=()=>{
 }
 </script>
 `).setWidth(525).setHeight(620),'Assign or remind')
+}
+
+function connectService(){
+ if(!app.getProperty('ADMIN_KEY'))app.setProperty('ADMIN_KEY',Utilities.getUuid()+Utilities.getUuid()+Utilities.getUuid())
+ app.setProperty('HOST','simulation-credit.stephenborish.workers.dev')
+ const hash=Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256,app.getProperty('ADMIN_KEY'))
+ console.log('Public fingerprint '+hash.map(b=>(b&255).toString(16).padStart(2,'0')).join(''))
+}
+function checkService(){
+ const sim=api_('catalog',{})[0]
+ const id=digest_(['service test',Utilities.getUuid()])
+ const info={ids:[id],sim:sim.id}
+ const [first]=api_('issue',info)
+ const [repeat]=api_('issue',info)
+ if(first.token!==repeat.token||first.total!==36||first.questions!==18)throw Error('Invitation test failed')
+ const [replacement]=api_('replace',{...info,previous:first.token})
+ if(first.token===replacement.token)throw Error('Replacement test failed')
+ const [saved]=api_('status',info)
+ if(saved.token!==replacement.token||saved.step!==0)throw Error('Storage check failed')
+ console.log('Verified catalog, issue, duplicate prevention, replacement and status.')
 }
