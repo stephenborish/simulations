@@ -45,7 +45,7 @@
   </div>
 
   <!-- Top Header / Control Bar -->
-  <header class="relative z-10 border-b border-white/15 bg-slate-950/55 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <header id="appHeader" class="hidden relative z-10 border-b border-white/15 bg-slate-950/60 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
       <div class="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-indigo-950/50">
         <i data-lucide="video" class="w-5 h-5 text-white"></i>
@@ -67,14 +67,14 @@
       <button id="btnPresentSlides" type="button"
         class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
         <i data-lucide="presentation" class="w-4 h-4"></i>
-        <span>Present Slides</span>
+        <span>2. Present Slides</span>
       </button>
 
       <button id="btnRecord" type="button"
         class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
         <span id="recDot" class="hidden h-2.5 w-2.5 rounded-full bg-white rec-dot"></span>
         <i id="recIcon" data-lucide="circle-dot" class="w-4 h-4"></i>
-        <span id="recBtnText">Record Group Video</span>
+        <span id="recBtnText">3. Record Group Video</span>
         <span id="recTimer" class="hidden font-mono text-xs bg-rose-800/80 px-1.5 py-0.5 rounded">00:00</span>
       </button>
 
@@ -92,48 +92,104 @@
   <main class="flex-1 flex flex-col relative z-10">
 
     <!-- Join Screen -->
-    <section id="joinScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
-      <div class="w-full max-w-md rounded-2xl border border-white/15 bg-slate-950/65 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
-        <div class="mb-6">
-          <h2 class="text-xl font-bold text-white">Join Your Presentation Room</h2>
-          <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
-            Have <strong class="text-slate-200">one group member</strong> create a Meeting Password below and share it with the rest of your group. Everyone else enters that <strong class="text-slate-200">exact same password</strong> to join the same room.
-          </p>
+    <section id="joinScreen" class="flex-1 flex items-center justify-center px-6 py-10 sm:px-10">
+      <div class="w-full max-w-4xl grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+
+        <!-- Left: Instructions -->
+        <div class="rounded-3xl border border-white/15 bg-slate-950/65 backdrop-blur-2xl p-7 sm:p-8 shadow-2xl flex flex-col justify-center">
+          <div class="space-y-5">
+            <h2 class="text-2xl sm:text-3xl font-bold tracking-tight text-white leading-tight">
+              How to join &amp; record
+            </h2>
+
+            <ol class="space-y-4 text-sm text-white/90">
+              <li class="flex items-start gap-3">
+                <span class="h-6 w-6 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">1</span>
+                <div>
+                  <p class="font-semibold text-white">Create one passcode</p>
+                  <p class="text-white/70 text-xs mt-0.5">One person makes up a passcode and shares it with the group.</p>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="h-6 w-6 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">2</span>
+                <div>
+                  <p class="font-semibold text-white">Everyone joins together</p>
+                  <p class="text-white/70 text-xs mt-0.5">Enter your name and the exact same passcode on the right.</p>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="h-6 w-6 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">3</span>
+                <div>
+                  <p class="font-semibold text-white">Share your slides</p>
+                  <p class="text-white/70 text-xs mt-0.5">One member clicks <strong>Present Slides</strong> in the top bar to share the deck.</p>
+                </div>
+              </li>
+              <li class="flex items-start gap-3">
+                <span class="h-6 w-6 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
+                <div>
+                  <p class="font-semibold text-white">Record the presentation</p>
+                  <p class="text-white/70 text-xs mt-0.5">Another member clicks <strong>Record Group Video</strong>, selects the pre-selected tab, and stops when finished.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
         </div>
 
-        <form id="joinForm" class="space-y-4">
-          <div>
-            <label for="studentName" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
-            <input id="studentName" type="text" required placeholder="e.g., Alex M."
-              class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+        <!-- Right: Name & Passcode Form -->
+        <div class="rounded-3xl border border-white/15 bg-slate-950/65 backdrop-blur-2xl p-7 sm:p-8 shadow-2xl flex flex-col justify-center">
+          <div class="mb-6 space-y-4">
+            <div class="inline-flex items-center gap-2.5">
+              <div class="h-9 w-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
+                <i data-lucide="video" class="w-5 h-5 text-white"></i>
+              </div>
+              <span class="text-base font-semibold tracking-tight text-white">Presentation Studio</span>
+            </div>
+            <h3 class="text-xl font-bold text-white">Enter your room</h3>
           </div>
 
-          <div>
-            <label for="roomCode" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Meeting Password</label>
-            <input id="roomCode" type="text" required placeholder="e.g., CellLab2026 (letters, numbers, - or _)" pattern="[A-Za-z0-9_-]{2,49}"
-              class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <p class="mt-1.5 text-[11px] text-slate-400">Make it unique to your group—no spaces (2–49 letters, numbers, hyphens, or underscores).</p>
-          </div>
+          <form id="joinForm" class="space-y-4">
+            <div>
+              <label for="studentName" class="block text-xs font-medium text-white/80 mb-1.5">Your name</label>
+              <input id="studentName" type="text" required placeholder="Alex M."
+                class="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder-white/40 focus:border-white/50 focus:bg-white/15 focus:outline-none transition" />
+            </div>
 
-          <button type="submit"
-            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 py-3 text-sm font-semibold text-white transition shadow-lg shadow-indigo-950/50 cursor-pointer flex items-center justify-center gap-2">
-            <i data-lucide="door-open" class="w-4 h-4"></i>
-            <span>Enter Presentation Room</span>
-          </button>
-        </form>
+            <div>
+              <label for="roomCode" class="block text-xs font-medium text-white/80 mb-1.5">Group passcode</label>
+              <input id="roomCode" type="text" required placeholder="e.g. CellLab1" pattern="[A-Za-z0-9_-]{2,49}"
+                class="w-full rounded-xl border border-white/15 bg-white/10 px-4 py-3 text-sm text-white placeholder-white/40 focus:border-white/50 focus:bg-white/15 focus:outline-none transition" />
+            </div>
 
-        <div class="mt-5 rounded-xl border border-white/10 bg-slate-950/55 p-3.5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
-          <p class="font-semibold text-slate-200">How It Works:</p>
-          <p>1. <strong class="text-slate-200">Create &amp; share:</strong> One person chooses a Meeting Password and shares it with their group.</p>
-          <p>2. <strong class="text-slate-200">Join together:</strong> Use <strong class="text-slate-200">Chrome</strong> or <strong class="text-slate-200">Edge</strong> on a laptop and enter the exact same password.</p>
-          <p>3. <strong class="text-slate-200">Present:</strong> Click <strong class="text-slate-200">Present Slides</strong> in the top bar to share your presentation.</p>
-          <p>4. <strong class="text-slate-200">Record:</strong> One person clicks <strong class="text-slate-200">Record Group Video</strong> and selects <strong class="text-slate-200">Share</strong> on the pre-selected tab to capture everyone's cameras, slides, and audio.</p>
+            <button type="submit"
+              class="w-full mt-2 rounded-xl bg-white hover:bg-white/90 active:scale-[0.99] py-3.5 text-sm font-semibold text-slate-950 transition shadow-lg cursor-pointer flex items-center justify-center gap-2">
+              <span>Join Room</span>
+              <i data-lucide="arrow-right" class="w-4 h-4"></i>
+            </button>
+          </form>
         </div>
+
       </div>
     </section>
 
     <!-- Embedded VDO.Ninja Room -->
     <section id="roomStage" class="hidden flex-1 flex flex-col relative bg-black">
+      <!-- Compact Guided Next-Step Strip -->
+      <div id="guidedStrip" class="bg-slate-900/95 border-b border-white/10 px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs">
+        <div id="guideStep1" class="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
+          <span class="h-4 w-4 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-[10px] font-bold">1</span>
+          <span>Turn on cam/mic below &amp; wait for group</span>
+        </div>
+        <span class="hidden sm:inline text-slate-600">→</span>
+        <div id="guideStep2" class="inline-flex items-center gap-1.5 text-sky-300 font-medium">
+          <span class="h-4 w-4 rounded-full bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-[10px] font-bold">2</span>
+          <span>Click <strong>Present Slides</strong> (top bar)</span>
+        </div>
+        <span class="hidden sm:inline text-slate-600">→</span>
+        <div id="guideStep3" class="inline-flex items-center gap-1.5 text-slate-300">
+          <span class="h-4 w-4 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-[10px] font-bold text-rose-300">3</span>
+          <span>One person clicks <strong>Record Group Video</strong></span>
+        </div>
+      </div>
       <iframe id="vdoFrame"
         class="w-full flex-1 border-0 min-h-[75vh]"
         allow="camera;microphone;fullscreen;display-capture;autoplay;"
@@ -216,6 +272,7 @@
       };
 
       const el = {
+        appHeader: document.getElementById("appHeader"),
         joinScreen: document.getElementById("joinScreen"),
         roomStage: document.getElementById("roomStage"),
         joinForm: document.getElementById("joinForm"),
@@ -226,6 +283,9 @@
         roomBadge: document.getElementById("roomBadge"),
         roomBadgeText: document.getElementById("roomBadgeText"),
         peerCountBadge: document.getElementById("peerCountBadge"),
+        guideStep1: document.getElementById("guideStep1"),
+        guideStep2: document.getElementById("guideStep2"),
+        guideStep3: document.getElementById("guideStep3"),
         btnPresentSlides: document.getElementById("btnPresentSlides"),
         btnRecord: document.getElementById("btnRecord"),
         recDot: document.getElementById("recDot"),
@@ -275,12 +335,14 @@
         vdoUrl.searchParams.set("label", state.studentName);
         vdoUrl.searchParams.set("screensharebutton", "");
         vdoUrl.searchParams.set("screensharetype", "3");
+        vdoUrl.searchParams.set("smallshare", "");
         vdoUrl.searchParams.set("nomirror", "");
         vdoUrl.searchParams.set("showlabels", "");
         vdoUrl.searchParams.set("cleanish", "");
 
         el.vdoFrame.src = vdoUrl.toString();
         el.joinScreen.classList.add("hidden");
+        el.appHeader.classList.remove("hidden");
         el.roomStage.classList.remove("hidden");
         el.studioControls.classList.remove("hidden");
         el.roomBadge.classList.remove("hidden");
@@ -296,7 +358,10 @@
         el.roomStage.classList.add("hidden");
         el.studioControls.classList.add("hidden");
         el.roomBadge.classList.add("hidden");
+        el.guideStep2.className = "inline-flex items-center gap-1.5 text-sky-300 font-medium";
+        el.guideStep3.className = "inline-flex items-center gap-1.5 text-slate-300";
         el.peerCountBadge.classList.add("hidden");
+        el.appHeader.classList.add("hidden");
         el.joinScreen.classList.remove("hidden");
       }
 
@@ -317,7 +382,9 @@
       function togglePresentSlides() {
         if (!el.vdoFrame.contentWindow) return;
         el.vdoFrame.contentWindow.postMessage({ action: "togglescreenshare" }, "*");
-        showToast("Toggled slide screen-share prompt inside the room.");
+        el.guideStep2.className = "inline-flex items-center gap-1.5 text-emerald-300 font-medium";
+        el.guideStep3.className = "inline-flex items-center gap-1.5 text-rose-300 font-semibold";
+        showToast("Pick your slides tab/window, then click Record Group Video.");
       }
 
       function formatDuration(ms) {
@@ -348,6 +415,17 @@
             preferCurrentTab: true
           });
           state.activeStreams.push(displayStream);
+
+          // Crop out the website header & guided bar so only the video room is recorded (Chrome/Edge)
+          const videoTrack = displayStream.getVideoTracks()[0];
+          if (videoTrack && window.CropTarget && typeof videoTrack.cropTo === "function") {
+            try {
+              const cropTarget = await CropTarget.fromElement(el.vdoFrame);
+              await videoTrack.cropTo(cropTarget);
+            } catch (_) {
+              // Gracefully keep full-tab capture if user selected another window/tab
+            }
+          }
 
           let micStream = null;
           try {
@@ -433,15 +511,17 @@
           el.recTimer.classList.remove("hidden");
           el.recTimer.textContent = "00:00";
           el.btnRecord.classList.replace("bg-rose-600", "bg-red-700");
+          el.guideStep3.innerHTML = '<span class="h-2.5 w-2.5 rounded-full bg-rose-500 rec-dot"></span><span><strong>Recording live!</strong> Click Stop Recording when finished</span>';
           state.timerInterval = setInterval(() => {
             el.recTimer.textContent = formatDuration(Date.now() - state.startTime);
           }, 500);
         } else {
           el.recDot.classList.add("hidden");
           el.recIcon.classList.remove("hidden");
-          el.recBtnText.textContent = "Record Group Video";
+          el.recBtnText.textContent = "3. Record Group Video";
           el.recTimer.classList.add("hidden");
           el.btnRecord.classList.replace("bg-red-700", "bg-rose-600");
+          el.guideStep3.innerHTML = '<span class="h-4 w-4 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-[10px] font-bold text-rose-300">3</span><span>One person clicks <strong>Record Group Video</strong></span>';
         }
       }
 
@@ -485,9 +565,11 @@
         const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
         const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB (exact multiple of 256 KB required by Drive API)
 
+        let stage = "Step 1 (Apps Script)";
         try {
           const initResp = await fetch(state.uploadUrl, {
             method: "POST",
+            redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
               filename,
@@ -497,11 +579,18 @@
             })
           });
 
-          const initData = await initResp.json();
+          const rawText = await initResp.text();
+          let initData;
+          try {
+            initData = JSON.parse(rawText);
+          } catch (_) {
+            throw new Error("Apps Script returned non-JSON (check 'Who has access: Anyone' & New version deploy).");
+          }
           if (!initData || !initData.ok || !initData.uploadUrl) {
             throw new Error((initData && initData.error) || "Could not create Drive upload session");
           }
 
+          stage = "Step 2 (Drive Upload)";
           const sessionUrl = initData.uploadUrl;
           let offset = 0;
           el.uploadStatusText.textContent = "Uploading directly to Google Drive...";
@@ -513,6 +602,7 @@
             const putResp = await fetch(sessionUrl, {
               method: "PUT",
               headers: {
+                "Content-Type": mimeType || "video/webm",
                 "Content-Range": `bytes ${offset}-${end - 1}/${totalBytes}`
               },
               body: chunk
@@ -543,7 +633,7 @@
           showToast("Full video saved to Google Drive.");
         } catch (err) {
           el.uploadStatusText.textContent = "Auto-upload interrupted. Click Download Video as backup, or retry.";
-          el.uploadProgressMeta.textContent = err && err.message ? err.message : "Upload error";
+          el.uploadProgressMeta.textContent = `${stage}: ${err && err.message ? err.message : "Upload error"}`;
           el.btnRetryUpload.classList.remove("hidden");
         }
       }
