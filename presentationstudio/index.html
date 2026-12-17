@@ -245,15 +245,15 @@
         </div>
       </div>
 
-      <div id="captureArea" class="hidden flex-1 flex flex-col lg:flex-row bg-black min-h-[78vh] w-full overflow-hidden">
+      <div id="captureArea" class="hidden flex-1 flex flex-col bg-black h-[calc(100dvh-58px)] max-h-[calc(100dvh-58px)] w-full overflow-hidden">
         <!-- Large Presentation Stage (visible only while slides are being shared) -->
-        <div id="slideStage" class="hidden flex-1 min-w-0 bg-black flex items-center justify-center relative overflow-hidden">
-          <video id="slideStageVideo" autoplay playsinline muted class="w-full h-full max-h-[88vh] object-contain bg-black"></video>
+        <div id="slideStage" class="hidden flex-1 min-h-0 w-full bg-black flex items-center justify-center relative overflow-hidden">
+          <video id="slideStageVideo" autoplay playsinline muted class="w-full h-full object-contain bg-black"></video>
         </div>
 
-        <!-- Student Cameras (full width normally; vertical right-hand sidebar when slides are live) -->
+        <!-- Student Cameras (full height normally; compact horizontal bottom strip when slides are live) -->
         <iframe id="vdoFrame"
-          class="w-full flex-1 border-0 min-h-[78vh] bg-black transition-all duration-300"
+          class="w-full flex-1 min-h-0 border-0 bg-black transition-all duration-300"
           allow="camera;microphone;fullscreen;display-capture;autoplay;"
           allowfullscreen>
         </iframe>
@@ -516,11 +516,11 @@
             el.slideStageVideo.play().catch(() => {});
           }
           el.slideStage.classList.remove("hidden");
-          el.vdoFrame.className = "w-full h-44 lg:h-auto lg:w-72 xl:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-white/10 bg-black transition-all duration-300";
+          el.vdoFrame.className = "w-full h-36 sm:h-40 xl:h-44 shrink-0 border-t border-white/10 bg-black transition-all duration-300";
         } else {
           el.slideStage.classList.add("hidden");
           el.slideStageVideo.srcObject = null;
-          el.vdoFrame.className = "w-full flex-1 border-0 min-h-[78vh] bg-black transition-all duration-300";
+          el.vdoFrame.className = "w-full flex-1 min-h-0 border-0 bg-black transition-all duration-300";
         }
       }
 
@@ -617,6 +617,7 @@
         vdoUrl.searchParams.set("sstype", "2");
         vdoUrl.searchParams.set("smallshare", "");
         vdoUrl.searchParams.set("nomirror", "");
+        vdoUrl.searchParams.set("quality", "1");
         vdoUrl.searchParams.set("showlabels", "");
         vdoUrl.searchParams.set("cleanish", "");
         vdoUrl.searchParams.set("hideheader", "");
@@ -817,9 +818,17 @@
           let displayStream = null;
           try {
             displayStream = await navigator.mediaDevices.getDisplayMedia({
-              video: { frameRate: { ideal: 30 } },
+              video: {
+                width: { ideal: 1920 },
+                height: { ideal: 1080 },
+                frameRate: { ideal: 30 }
+              },
               audio: false
             });
+            const slideTrack = displayStream.getVideoTracks()[0];
+            if (slideTrack && "contentHint" in slideTrack) {
+              try { slideTrack.contentHint = "detail"; } catch (_) {}
+            }
           } catch (_) {
             showToast("Slide sharing cancelled.");
             return;
@@ -857,7 +866,7 @@
 
             setSlideBtnActive(true);
             el.btnPresentSlides.disabled = false;
-            showToast("Slides are live! Student cameras are lined up on the right.");
+            showToast("Slides are live! Student cameras are lined up along the bottom.");
             return;
           } catch (err) {
             if (displayStream) displayStream.getTracks().forEach((t) => t.stop());
@@ -896,7 +905,11 @@
         }
         try {
           const displayStream = await navigator.mediaDevices.getDisplayMedia({
-            video: { frameRate: { ideal: 30 } },
+            video: {
+              width: { ideal: 1920 },
+              height: { ideal: 1080 },
+              frameRate: { ideal: 30 }
+            },
             audio: true,
             preferCurrentTab: true
           });
@@ -949,7 +962,8 @@
           const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
           const recorder = new MediaRecorder(combinedStream, {
             ...(chosenMime ? { mimeType: chosenMime } : {}),
-            videoBitsPerSecond: 1200000
+            videoBitsPerSecond: 2200000,
+            audioBitsPerSecond: 128000
           });
 
           state.recordedChunks = [];
