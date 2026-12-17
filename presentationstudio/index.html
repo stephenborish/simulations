@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Presentation Studio</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns=%22http://www.w3.org/2000/svg%22%20width=%22512%22%20height=%22512%22%20viewBox=%220%200%20512%20512%22%3E%20%3Crect%20width=%22512%22%20height=%22512%22%20rx=%22112%22%20fill=%22%23061B30%22/%3E%20%3Cpath%20fill=%22%23fff%22%20d=%22M120%20126Q120%2086%20160%2086H266C345%2086%20409%20147%20409%20226S345%20367%20266%20367Q241%20367%20221%20363V418Q221%20438%20201%20438H140Q120%20438%20120%20418Z%22/%3E%20%3Ccircle%20cx=%22266%22%20cy=%22226%22%20r=%2275%22%20fill=%22%23FF453A%22/%3E%20%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <script src="https://cdn.jsdelivr.net/gh/steveseguin/ninjasdk@latest/vdoninja-sdk.min.js"></script>
@@ -91,9 +92,7 @@
   <!-- Top Header / Control Bar -->
   <header id="appHeader" class="hidden relative z-10 border-b border-white/15 bg-slate-950/60 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
-      <div class="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-indigo-950/50">
-        <i data-lucide="video" class="w-5 h-5 text-white"></i>
-      </div>
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="h-9 w-9 shrink-0 drop-shadow-md" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#061B30"/><path fill="#fff" d="M120 126Q120 86 160 86H266C345 86 409 147 409 226S345 367 266 367Q241 367 221 363V418Q221 438 201 438H140Q120 438 120 418Z"/><circle cx="266" cy="226" r="75" fill="#FF453A"/></svg>
       <div class="min-w-0">
         <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">Presentation Studio</h1>
         <div class="flex items-center gap-2 text-xs text-slate-400">
@@ -196,9 +195,7 @@
         <div class="rounded-3xl border border-white/15 bg-slate-950/65 backdrop-blur-2xl p-7 sm:p-8 shadow-2xl flex flex-col justify-center">
           <div class="mb-6 space-y-4">
             <div class="inline-flex items-center gap-2.5">
-              <div class="h-9 w-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center">
-                <i data-lucide="video" class="w-5 h-5 text-white"></i>
-              </div>
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" class="h-9 w-9 shrink-0 drop-shadow-md" aria-hidden="true"><rect width="512" height="512" rx="112" fill="#061B30"/><path fill="#fff" d="M120 126Q120 86 160 86H266C345 86 409 147 409 226S345 367 266 367Q241 367 221 363V418Q221 438 201 438H140Q120 438 120 418Z"/><circle cx="266" cy="226" r="75" fill="#FF453A"/></svg>
               <span class="text-base font-semibold tracking-tight text-white">Presentation Studio</span>
             </div>
             <h3 class="text-xl font-bold text-white">Enter your room</h3>
@@ -248,11 +245,19 @@
         </div>
       </div>
 
-      <iframe id="vdoFrame"
-        class="hidden w-full flex-1 border-0 min-h-[78vh] bg-black"
-        allow="camera;microphone;fullscreen;display-capture;autoplay;"
-        allowfullscreen>
-      </iframe>
+      <div id="captureArea" class="hidden flex-1 flex flex-col lg:flex-row bg-black min-h-[78vh] w-full overflow-hidden">
+        <!-- Large Presentation Stage (visible only while slides are being shared) -->
+        <div id="slideStage" class="hidden flex-1 min-w-0 bg-black flex items-center justify-center relative overflow-hidden">
+          <video id="slideStageVideo" autoplay playsinline muted class="w-full h-full max-h-[88vh] object-contain bg-black"></video>
+        </div>
+
+        <!-- Student Cameras (full width normally; vertical right-hand sidebar when slides are live) -->
+        <iframe id="vdoFrame"
+          class="w-full flex-1 border-0 min-h-[78vh] bg-black transition-all duration-300"
+          allow="camera;microphone;fullscreen;display-capture;autoplay;"
+          allowfullscreen>
+        </iframe>
+      </div>
     </section>
 
   </main>
@@ -373,6 +378,10 @@
         slideFrame: null,
         slideSdk: null,
         slideStream: null,
+        slideStreamId: "",
+        slideViewerSdk: null,
+        viewedSlideIds: new Set(),
+        remoteSlideActive: false,
         isRecording: false,
         isUploading: false,
         uploadVerified: false,
@@ -380,6 +389,8 @@
         activeUploadOffset: 0,
         hasUnsavedRecording: false,
         peersCount: 1,
+        participantNames: new Map(),
+        recordedParticipantNames: new Set(),
         mediaRecorder: null,
         recordedChunks: [],
         activeStreams: [],
@@ -398,6 +409,9 @@
         joinForm: document.getElementById("joinForm"),
         studentName: document.getElementById("studentName"),
         roomCode: document.getElementById("roomCode"),
+        captureArea: document.getElementById("captureArea"),
+        slideStage: document.getElementById("slideStage"),
+        slideStageVideo: document.getElementById("slideStageVideo"),
         vdoFrame: document.getElementById("vdoFrame"),
         studioControls: document.getElementById("studioControls"),
         roomBadge: document.getElementById("roomBadge"),
@@ -478,10 +492,13 @@
         el.roomBadgeText.textContent = state.roomCode;
         el.peerCountBadge.classList.remove("hidden");
         state.peersCount = 1;
+        state.participantNames.clear();
+        state.recordedParticipantNames.clear();
         el.peerCountBadge.textContent = "1 in room";
 
         el.preJoinOverlay.classList.remove("hidden");
-        el.vdoFrame.classList.add("hidden");
+        el.captureArea.classList.add("hidden");
+        setPresentationLayout(false);
         el.vdoFrame.src = "about:blank";
 
         el.btnJoinCamera.disabled = false;
@@ -490,6 +507,102 @@
         el.joinCamBtnText.textContent = "Join Room with Camera";
         el.btnPresentSlides.disabled = true;
         el.btnRecord.disabled = true;
+      }
+
+      function setPresentationLayout(active, mediaStream = null) {
+        if (active) {
+          if (mediaStream) {
+            el.slideStageVideo.srcObject = mediaStream;
+            el.slideStageVideo.play().catch(() => {});
+          }
+          el.slideStage.classList.remove("hidden");
+          el.vdoFrame.className = "w-full h-44 lg:h-auto lg:w-72 xl:w-80 shrink-0 border-t lg:border-t-0 lg:border-l border-white/10 bg-black transition-all duration-300";
+        } else {
+          el.slideStage.classList.add("hidden");
+          el.slideStageVideo.srcObject = null;
+          el.vdoFrame.className = "w-full flex-1 border-0 min-h-[78vh] bg-black transition-all duration-300";
+        }
+      }
+
+      async function stopSlideListener() {
+        state.remoteSlideActive = false;
+        state.viewedSlideIds.clear();
+        if (state.slideViewerSdk) {
+          const viewer = state.slideViewerSdk;
+          state.slideViewerSdk = null;
+          try { await viewer.disconnect(); } catch (_) {}
+        }
+      }
+
+      async function startSlideListener() {
+        if (typeof window.VDONinjaSDK !== "function") return;
+        await stopSlideListener();
+
+        const slideRoom = `${state.roomCode}__slides`;
+        const viewer = new window.VDONinjaSDK({
+          room: slideRoom,
+          salt: "vdo.ninja"
+        });
+        state.slideViewerSdk = viewer;
+
+        const tryView = async (sid) => {
+          if (!sid || sid === state.slideStreamId || state.viewedSlideIds.has(sid)) return;
+          state.viewedSlideIds.add(sid);
+          try {
+            await viewer.view(sid, { audio: false, video: true });
+          } catch (_) {
+            state.viewedSlideIds.delete(sid);
+          }
+        };
+
+        viewer.addEventListener("listing", (ev) => {
+          const list = (ev.detail && ev.detail.list) || [];
+          list.forEach((item) => {
+            const sid = typeof item === "string" ? item : (item && (item.streamID || item.streamId));
+            if (sid) tryView(sid);
+          });
+        });
+
+        viewer.addEventListener("videoaddedtoroom", (ev) => {
+          const d = ev.detail || {};
+          const sid = d.streamID || d.streamId || d.id;
+          if (sid) tryView(sid);
+        });
+
+        viewer.addEventListener("track", (ev) => {
+          const d = ev.detail || {};
+          if (!d.track || d.track.kind !== "video") return;
+          if (state.isPresentingSlides && state.slideStream) return; // Presenter already sees local zero-latency slides
+          const stream = (d.streams && d.streams[0]) ? d.streams[0] : new MediaStream([d.track]);
+          state.remoteSlideActive = true;
+          setPresentationLayout(true, stream);
+          d.track.addEventListener("ended", () => {
+            if (!state.isPresentingSlides) {
+              state.remoteSlideActive = false;
+              setPresentationLayout(false);
+            }
+          });
+        });
+
+        const handleRemoteEnd = (ev) => {
+          const d = ev.detail || {};
+          const sid = d.streamID || d.streamId;
+          if (sid) state.viewedSlideIds.delete(sid);
+          if (!state.isPresentingSlides && state.remoteSlideActive) {
+            state.remoteSlideActive = false;
+            setPresentationLayout(false);
+          }
+        };
+
+        viewer.addEventListener("peerDisconnected", handleRemoteEnd);
+        viewer.addEventListener("trackRemoved", handleRemoteEnd);
+
+        try {
+          await viewer.connect();
+          await viewer.joinRoom({ room: slideRoom });
+        } catch (_) {
+          // Silently ignore if signaling is temporarily unreachable
+        }
       }
 
       function startCameraInRoom() {
@@ -512,7 +625,8 @@
 
         el.vdoFrame.src = vdoUrl.toString();
         el.preJoinOverlay.classList.add("hidden");
-        el.vdoFrame.classList.remove("hidden");
+        el.captureArea.classList.remove("hidden");
+        setPresentationLayout(false);
 
         el.btnJoinCamera.disabled = true;
         el.btnJoinCamera.className = "inline-flex items-center gap-2 rounded-lg bg-emerald-600/25 border border-emerald-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-200 cursor-default";
@@ -520,14 +634,21 @@
         el.joinCamBtnText.textContent = "Camera Connected";
         el.btnPresentSlides.disabled = false;
         el.btnRecord.disabled = false;
+
+        // Start listening on the room's dedicated slide channel so slides always open large on the left
+        startSlideListener();
       }
 
       function leaveRoom() {
         if (state.isRecording) stopRecording();
         if (state.isPresentingSlides) stopSlideShare();
+        stopSlideListener();
         state.cameraJoined = false;
+        state.participantNames.clear();
+        state.recordedParticipantNames.clear();
         el.vdoFrame.src = "about:blank";
-        el.vdoFrame.classList.add("hidden");
+        setPresentationLayout(false);
+        el.captureArea.classList.add("hidden");
         el.preJoinOverlay.classList.remove("hidden");
         el.roomStage.classList.add("hidden");
         el.studioControls.classList.add("hidden");
@@ -554,14 +675,74 @@
         }
 
         if (event.source !== el.vdoFrame.contentWindow) return;
+
+        // Capture student display names from any VDO.Ninja API response or peer event
+        if (data.streamIDs && typeof data.streamIDs === "object") {
+          Object.entries(data.streamIDs).forEach(([sid, lbl]) => {
+            recordParticipantName(sid, lbl);
+          });
+        }
+        if (data.streamInfo && typeof data.streamInfo === "object") {
+          Object.entries(data.streamInfo).forEach(([uid, infoObj]) => {
+            if (infoObj && typeof infoObj === "object") {
+              const lbl = infoObj.label || (infoObj.info && infoObj.info.label);
+              recordParticipantName(infoObj.streamID || uid, lbl);
+            }
+          });
+        }
+        const directLabel = data.label || (data.info && data.info.label) || (data.value && typeof data.value === "object" && data.value.label);
+        if (directLabel) {
+          recordParticipantName(data.streamID || data.UUID || directLabel, directLabel);
+        }
+
         if (data.action === "guest-connected") {
           state.peersCount += 1;
           el.peerCountBadge.textContent = `${state.peersCount} in room`;
+          requestParticipantNames();
+        } else if (data.action === "view-connection" && data.value !== false) {
+          requestParticipantNames();
         } else if (data.action === "view-connection" && data.value === false) {
           state.peersCount = Math.max(1, state.peersCount - 1);
           el.peerCountBadge.textContent = `${state.peersCount} in room`;
+          const key = data.streamID || data.UUID;
+          if (key) state.participantNames.delete(key);
         }
       });
+
+      function recordParticipantName(key, rawLabel) {
+        if (!rawLabel || typeof rawLabel !== "string") return;
+        const clean = rawLabel.replace(/_/g, " ").trim();
+        if (!clean || /^slides_/i.test(clean)) return;
+        state.participantNames.set(String(key || clean), clean);
+        if (state.isRecording) {
+          state.recordedParticipantNames.add(clean);
+        }
+      }
+
+      function requestParticipantNames() {
+        if (!el.vdoFrame || !el.vdoFrame.contentWindow || !state.cameraJoined) return;
+        try {
+          el.vdoFrame.contentWindow.postMessage({ getStreamIDs: true, cib: "fetch_names" }, "*");
+          el.vdoFrame.contentWindow.postMessage({ getStreamInfo: true, cib: "fetch_info" }, "*");
+        } catch (_) {}
+      }
+
+      function getCallStudentNames() {
+        const seen = new Set();
+        const ordered = [];
+        const addName = (n) => {
+          const clean = String(n || "").trim();
+          if (!clean) return;
+          const low = clean.toLowerCase();
+          if (seen.has(low)) return;
+          seen.add(low);
+          ordered.push(clean);
+        };
+        addName(state.studentName);
+        state.recordedParticipantNames.forEach(addName);
+        state.participantNames.forEach(addName);
+        return ordered;
+      }
 
       function setSlideBtnActive(active) {
         state.isPresentingSlides = active;
@@ -581,6 +762,7 @@
           state.slideStream.getTracks().forEach((t) => t.stop());
           state.slideStream = null;
         }
+        state.slideStreamId = "";
         if (state.slideSdk) {
           const sdk = state.slideSdk;
           state.slideSdk = null;
@@ -593,6 +775,9 @@
         }
         el.slideShareModal.classList.add("hidden");
         setSlideBtnActive(false);
+        if (!state.remoteSlideActive) {
+          setPresentationLayout(false);
+        }
       }
 
       function openFallbackSlideModal() {
@@ -644,17 +829,21 @@
           el.presentBtnText.textContent = "Connecting...";
 
           try {
+            const slideRoom = `${state.roomCode}__slides`;
+            const streamId = "slides_" + Math.random().toString(36).slice(2, 10);
+            state.slideStreamId = streamId;
+
             const sdk = new window.VDONinjaSDK({
-              room: state.roomCode,
+              room: slideRoom,
               salt: "vdo.ninja"
             });
             await sdk.connect();
-            await sdk.joinRoom({ room: state.roomCode });
-            const streamId = "slides_" + Math.random().toString(36).slice(2, 10);
+            await sdk.joinRoom({ room: slideRoom });
             await sdk.publish(displayStream, { streamID: streamId, label: "" });
 
             state.slideSdk = sdk;
             state.slideStream = displayStream;
+            setPresentationLayout(true, displayStream);
 
             const videoTrack = displayStream.getVideoTracks()[0];
             if (videoTrack) {
@@ -668,7 +857,7 @@
 
             setSlideBtnActive(true);
             el.btnPresentSlides.disabled = false;
-            showToast("Slides are live! Your camera remains visible.");
+            showToast("Slides are live! Student cameras are lined up on the right.");
             return;
           } catch (err) {
             if (displayStream) displayStream.getTracks().forEach((t) => t.stop());
@@ -717,7 +906,7 @@
           const videoTrack = displayStream.getVideoTracks()[0];
           if (videoTrack && window.CropTarget && typeof videoTrack.cropTo === "function") {
             try {
-              const cropTarget = await CropTarget.fromElement(el.vdoFrame);
+              const cropTarget = await CropTarget.fromElement(el.captureArea);
               await videoTrack.cropTo(cropTarget);
             } catch (_) {
               // Gracefully keep full-tab capture if user selected another window/tab
@@ -782,10 +971,14 @@
             if (state.isRecording) stopRecording();
           });
 
+          state.recordedParticipantNames.clear();
+          if (state.studentName) state.recordedParticipantNames.add(state.studentName);
+          state.participantNames.forEach((n) => state.recordedParticipantNames.add(n));
           state.mediaRecorder = recorder;
           recorder.start(1000);
           state.startTime = Date.now();
           setRecordingUI(true);
+          requestParticipantNames();
         } catch (err) {
           cleanupStreams();
           setRecordingUI(false);
@@ -829,8 +1022,12 @@
 
         const ext = state.lastMimeType.includes("mp4") ? "mp4" : "webm";
         const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
-        const safeRoom = (state.roomCode || "LabGroup").replace(/[^A-Za-z0-9_-]/g, "");
-        state.lastFilename = `${safeRoom}_${ts}.${ext}`;
+        const studentNames = getCallStudentNames()
+          .map((n) => n.replace(/\s+/g, "-").replace(/[^A-Za-z0-9-]/g, ""))
+          .filter(Boolean);
+        const fallbackBase = (state.roomCode || "LabGroup").replace(/[^A-Za-z0-9_-]/g, "");
+        const baseTitle = (studentNames.length ? studentNames.join("_") : fallbackBase).slice(0, 90);
+        state.lastFilename = `${baseTitle}_${ts}.${ext}`;
 
         const objUrl = URL.createObjectURL(blob);
         el.previewVideo.src = objUrl;
