@@ -244,16 +244,16 @@
 
       <p class="text-xs text-slate-400">Keep this tab open until submission finishes—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy.</p>
       <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
-        <button id="btnRetryUpload" type="button"
-          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
-          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
-          <span id="btnSubmitLabel">Auto-Submit</span>
-        </button>
         <a id="btnDownloadVideo" download="presentation.webm"
           class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Download Video</span>
         </a>
+        <button id="btnRetryUpload" type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <span id="btnSubmitLabel">Auto-Submit</span>
+        </button>
       </div>
     </div>
   </div>
@@ -381,6 +381,9 @@
         vdoUrl.searchParams.set("smallshare", "");
         vdoUrl.searchParams.set("nomirror", "");
         vdoUrl.searchParams.set("showlabels", "");
+        vdoUrl.searchParams.set("cleanish", "");
+        vdoUrl.searchParams.set("hideheader", "");
+        vdoUrl.searchParams.set("nofileshare", "");
 
         el.vdoFrame.src = vdoUrl.toString();
         el.preJoinOverlay.classList.add("hidden");
@@ -424,7 +427,7 @@
 
       function togglePresentSlides() {
         if (!state.cameraJoined || !el.vdoFrame.contentWindow) return;
-        el.vdoFrame.contentWindow.postMessage({ function: "publishScreen" }, "*");
+        el.vdoFrame.contentWindow.postMessage({ action: "togglescreenshare" }, "*");
         showToast("Select your slides tab or window to share with the room.");
       }
 
