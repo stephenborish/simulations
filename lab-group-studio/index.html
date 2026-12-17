@@ -1,0 +1,730 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Group Studio — VDO.Ninja Recorder</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .rec-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur">
+    <div class="flex items-start gap-2.5">
+      <span id="toastIcon" class="mt-0.5 text-indigo-400"></span>
+      <p id="toastMsg" class="leading-snug"></p>
+    </div>
+  </div>
+
+  <!-- Top Header / Control Bar -->
+  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+    <div class="flex items-center gap-3 min-w-0">
+      <div class="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-indigo-950/50">
+        <i data-lucide="video" class="w-5 h-5 text-white"></i>
+      </div>
+      <div class="min-w-0">
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">Lab Group Studio</h1>
+        <div class="flex items-center gap-2 text-xs text-slate-400">
+          <span id="roomBadge" class="hidden inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-slate-200 font-medium">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+            <span id="roomBadgeText"></span>
+          </span>
+          <span id="peerCountBadge" class="hidden text-slate-400">1 in room</span>
+          <span id="driveReadyBadge" class="hidden inline-flex items-center gap-1 text-emerald-400">
+            <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Drive Auto-Save On
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Studio Controls -->
+    <div id="studioControls" class="hidden flex items-center gap-2 flex-wrap">
+      <button id="btnPresentSlides" type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        <i data-lucide="presentation" class="w-4 h-4"></i>
+        <span>Present Slides</span>
+      </button>
+
+      <button id="btnRecord" type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        <span id="recDot" class="hidden h-2.5 w-2.5 rounded-full bg-white rec-dot"></span>
+        <i id="recIcon" data-lucide="circle-dot" class="w-4 h-4"></i>
+        <span id="recBtnText">Record Group Video</span>
+        <span id="recTimer" class="hidden font-mono text-xs bg-rose-800/80 px-1.5 py-0.5 rounded">00:00</span>
+      </button>
+
+      <button id="btnLeave" type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
+        <i data-lucide="log-out" class="w-4 h-4"></i>
+        <span class="hidden sm:inline">Leave</span>
+      </button>
+    </div>
+
+    <!-- Teacher Setup Button (Always Accessible) -->
+    <div class="flex items-center gap-2">
+      <button id="btnTeacherSetup" type="button"
+        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition cursor-pointer">
+        <i data-lucide="settings" class="w-4 h-4"></i>
+        <span>Teacher Drive Setup</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 flex flex-col relative">
+
+    <!-- Join Screen -->
+    <section id="joinScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
+      <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-2xl">
+        <div class="mb-6">
+          <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-xs font-medium text-indigo-300 mb-3">
+            Powered by VDO.Ninja
+          </span>
+          <h2 class="text-xl font-bold text-white">Join Your Lab Group</h2>
+          <p class="text-sm text-slate-400 mt-1">Enter your name and group code. Once inside, use <strong class="text-slate-200">Present Slides</strong> and <strong class="text-slate-200">Record Group Video</strong> in the top bar.</p>
+        </div>
+
+        <form id="joinForm" class="space-y-4">
+          <div>
+            <label for="studentName" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
+            <input id="studentName" type="text" required placeholder="e.g., Alex M."
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+          </div>
+
+          <div>
+            <label for="roomCode" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Lab Group Room Code</label>
+            <input id="roomCode" type="text" required placeholder="e.g., BioLabGroup1" pattern="[A-Za-z0-9_-]{2,49}"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+            <div class="mt-2 flex flex-wrap gap-1.5">
+              <button type="button" data-room-preset="BioLabGroup1" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 1</button>
+              <button type="button" data-room-preset="BioLabGroup2" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 2</button>
+              <button type="button" data-room-preset="BioLabGroup3" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 3</button>
+              <button type="button" data-room-preset="BioLabGroup4" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 4</button>
+            </div>
+          </div>
+
+          <button type="submit"
+            class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 py-3 text-sm font-semibold text-white transition shadow-lg shadow-indigo-950/50 cursor-pointer flex items-center justify-center gap-2">
+            <i data-lucide="door-open" class="w-4 h-4"></i>
+            <span>Enter Lab Room</span>
+          </button>
+        </form>
+
+        <div class="mt-5 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-400 space-y-1">
+          <p class="font-medium text-slate-300">Quick Student Checklist:</p>
+          <p>1. Use <strong class="text-slate-200">Chrome</strong> or <strong class="text-slate-200">Edge</strong> on a laptop.</p>
+          <p>2. When clicking <strong class="text-slate-200">Record</strong>, click <strong class="text-slate-200">Share</strong> on the pre-selected tab so everyone's audio &amp; cameras are captured.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Embedded VDO.Ninja Room -->
+    <section id="roomStage" class="hidden flex-1 flex flex-col relative bg-black">
+      <iframe id="vdoFrame"
+        class="w-full flex-1 border-0 min-h-[75vh]"
+        allow="camera;microphone;fullscreen;display-capture;autoplay;"
+        allowfullscreen>
+      </iframe>
+    </section>
+
+  </main>
+
+  <!-- Post-Recording Review & Google Drive Upload Modal -->
+  <div id="reviewModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Lab Recording Ready</h3>
+          <p id="recordingMeta" class="text-xs text-slate-400 mt-0.5"></p>
+        </div>
+        <button id="btnCloseReview" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <video id="previewVideo" controls class="w-full rounded-xl bg-black max-h-80 border border-slate-800"></video>
+
+      <!-- Drive Upload Status Box -->
+      <div id="uploadStatusBox" class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-sm space-y-2.5">
+        <div class="flex items-center justify-between gap-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <span id="uploadIcon" class="text-indigo-400 shrink-0"><i data-lucide="cloud-upload" class="w-5 h-5"></i></span>
+            <span id="uploadStatusText" class="text-slate-300 truncate">Ready to save.</span>
+          </div>
+          <button id="btnRetryUpload" type="button" class="hidden shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer">
+            Upload to Drive
+          </button>
+        </div>
+        <div id="uploadProgressWrap" class="hidden space-y-1">
+          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+            <div id="uploadProgressBar" class="h-full w-0 rounded-full bg-indigo-500 transition-all duration-150"></div>
+          </div>
+          <p id="uploadProgressMeta" class="text-[11px] text-slate-400 font-mono">0%</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
+        <button id="btnDiscardRecording" type="button"
+          class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-300 cursor-pointer">
+          Close
+        </button>
+        <a id="btnDownloadVideo" download="lab-presentation.webm"
+          class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Download Video</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Teacher Google Drive Setup Modal -->
+  <div id="teacherModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-5">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-lg font-bold text-white">Teacher Setup: Auto-Save to Your Google Drive</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Deploy a free Google Apps Script once so student recordings upload straight into your Drive folder without needing your login.</p>
+        </div>
+        <button id="btnCloseTeacher" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
+          <p class="font-semibold text-white">Step 1: Create a Google Apps Script Receiver</p>
+          <p>Go to <strong class="text-indigo-300">script.google.com</strong> → New Project → paste this code, replace <code class="text-amber-300">YOUR_FOLDER_ID</code> with your Drive folder's ID, and click <strong class="text-white">Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</p>
+          <div class="relative">
+            <pre id="appsScriptCode" class="overflow-x-auto rounded-lg bg-slate-900 border border-slate-800 p-3 text-[11px] text-emerald-300 font-mono">function doPost(e) {
+  try {
+    var data = JSON.parse(e.postData.contents);
+    var folderId = "1svlC5eUK18OSSvUBsgvK4ux_PH2MXWgY";
+    DriveApp.getFolderById(folderId); // Ensures Drive write scope is authorized
+
+    var headers = {
+      "Authorization": "Bearer " + ScriptApp.getOAuthToken(),
+      "Content-Type": "application/json; charset=UTF-8",
+      "X-Upload-Content-Type": data.mimeType || "video/webm",
+      "X-Upload-Content-Length": String(data.fileSize || 0)
+    };
+    if (data.origin) {
+      headers["Origin"] = data.origin;
+    }
+
+    var res = UrlFetchApp.fetch(
+      "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
+      {
+        method: "post",
+        contentType: "application/json; charset=UTF-8",
+        headers: headers,
+        payload: JSON.stringify({
+          name: data.filename || "lab-presentation.webm",
+          mimeType: data.mimeType || "video/webm",
+          parents: [folderId]
+        }),
+        muteHttpExceptions: true
+      }
+    );
+
+    var resHeaders = res.getAllHeaders();
+    var uploadUrl = resHeaders["Location"] || resHeaders["location"];
+    if (res.getResponseCode() !== 200 || !uploadUrl) {
+      throw new Error("Drive init failed (" + res.getResponseCode() + "): " + res.getContentText());
+    }
+
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: true, uploadUrl: uploadUrl }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+            <button id="btnCopyScript" type="button"
+              class="absolute top-2 right-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-200 cursor-pointer">
+              Copy Code
+            </button>
+          </div>
+          <p class="text-emerald-300/90">Uses Google Drive <strong>resumable chunked uploads</strong> (4 MB chunks). Apps Script only creates the one-time upload session—the full video streams straight to your Drive, easily handling 20-minute+ recordings (150–300 MB+).</p>
+        </div>
+
+        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2.5">
+          <p class="font-semibold text-white">Step 2: Paste Your Web App URL</p>
+          <input id="uploadEndpointInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
+            class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSaveEndpoint" type="button"
+              class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
+              Save Endpoint
+            </button>
+            <button id="btnCopyStudentLink" type="button"
+              class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-medium text-slate-200 cursor-pointer">
+              Copy Pre-Configured Student Link
+            </button>
+          </div>
+          <p id="generatedLinkPreview" class="hidden text-[11px] text-indigo-300 break-all bg-slate-900 p-2 rounded border border-slate-800"></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const STORAGE_KEY_UPLOAD = "lab_studio_upload_url";
+      const DEFAULT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwfiiqJ2DIa19tlNIBKHkw4nQEOD_F9hEkF7rHEboNiO4eWGEkWGOAgss-JGrGiDal7/exec";
+
+      const state = {
+        studentName: "",
+        roomCode: "",
+        uploadUrl: "",
+        isRecording: false,
+        peersCount: 1,
+        mediaRecorder: null,
+        recordedChunks: [],
+        activeStreams: [],
+        audioCtx: null,
+        timerInterval: null,
+        startTime: 0,
+        lastBlob: null,
+        lastFilename: "lab-presentation.webm",
+        lastMimeType: "video/webm"
+      };
+
+      const el = {
+        joinScreen: document.getElementById("joinScreen"),
+        roomStage: document.getElementById("roomStage"),
+        joinForm: document.getElementById("joinForm"),
+        studentName: document.getElementById("studentName"),
+        roomCode: document.getElementById("roomCode"),
+        vdoFrame: document.getElementById("vdoFrame"),
+        studioControls: document.getElementById("studioControls"),
+        roomBadge: document.getElementById("roomBadge"),
+        roomBadgeText: document.getElementById("roomBadgeText"),
+        peerCountBadge: document.getElementById("peerCountBadge"),
+        driveReadyBadge: document.getElementById("driveReadyBadge"),
+        btnPresentSlides: document.getElementById("btnPresentSlides"),
+        btnRecord: document.getElementById("btnRecord"),
+        recDot: document.getElementById("recDot"),
+        recIcon: document.getElementById("recIcon"),
+        recBtnText: document.getElementById("recBtnText"),
+        recTimer: document.getElementById("recTimer"),
+        btnLeave: document.getElementById("btnLeave"),
+        btnTeacherSetup: document.getElementById("btnTeacherSetup"),
+        teacherModal: document.getElementById("teacherModal"),
+        btnCloseTeacher: document.getElementById("btnCloseTeacher"),
+        btnCopyScript: document.getElementById("btnCopyScript"),
+        appsScriptCode: document.getElementById("appsScriptCode"),
+        uploadEndpointInput: document.getElementById("uploadEndpointInput"),
+        btnSaveEndpoint: document.getElementById("btnSaveEndpoint"),
+        btnCopyStudentLink: document.getElementById("btnCopyStudentLink"),
+        generatedLinkPreview: document.getElementById("generatedLinkPreview"),
+        reviewModal: document.getElementById("reviewModal"),
+        btnCloseReview: document.getElementById("btnCloseReview"),
+        btnDiscardRecording: document.getElementById("btnDiscardRecording"),
+        previewVideo: document.getElementById("previewVideo"),
+        recordingMeta: document.getElementById("recordingMeta"),
+        uploadStatusText: document.getElementById("uploadStatusText"),
+        uploadProgressWrap: document.getElementById("uploadProgressWrap"),
+        uploadProgressBar: document.getElementById("uploadProgressBar"),
+        uploadProgressMeta: document.getElementById("uploadProgressMeta"),
+        btnRetryUpload: document.getElementById("btnRetryUpload"),
+        btnDownloadVideo: document.getElementById("btnDownloadVideo"),
+        toast: document.getElementById("toast"),
+        toastMsg: document.getElementById("toastMsg")
+      };
+
+      function showToast(msg, duration = 4500) {
+        el.toastMsg.textContent = msg;
+        el.toast.classList.remove("hidden");
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => el.toast.classList.add("hidden"), duration);
+      }
+
+      function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.style.position = "fixed";
+        ta.style.opacity = "0";
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand("copy"); } catch (_) {}
+        document.body.removeChild(ta);
+      }
+
+      function loadSavedConfig() {
+        const params = new URLSearchParams(window.location.search);
+        const urlRoom = params.get("room");
+        const urlUpload = params.get("upload");
+        if (urlRoom) el.roomCode.value = urlRoom;
+
+        let savedUpload = "";
+        try { savedUpload = localStorage.getItem(STORAGE_KEY_UPLOAD) || ""; } catch (_) {}
+        state.uploadUrl = urlUpload || savedUpload || DEFAULT_UPLOAD_URL;
+        el.uploadEndpointInput.value = state.uploadUrl;
+        updateDriveBadge();
+      }
+
+      function updateDriveBadge() {
+        if (state.uploadUrl) {
+          el.driveReadyBadge.classList.remove("hidden");
+        } else {
+          el.driveReadyBadge.classList.add("hidden");
+        }
+      }
+
+      function enterRoom(name, room) {
+        state.studentName = name.trim();
+        state.roomCode = room.trim();
+
+        const vdoUrl = new URL("https://vdo.ninja/");
+        vdoUrl.searchParams.set("room", state.roomCode);
+        vdoUrl.searchParams.set("label", state.studentName);
+        vdoUrl.searchParams.set("screensharebutton", "");
+        vdoUrl.searchParams.set("showlabels", "");
+        vdoUrl.searchParams.set("cleanish", "");
+
+        el.vdoFrame.src = vdoUrl.toString();
+        el.joinScreen.classList.add("hidden");
+        el.roomStage.classList.remove("hidden");
+        el.studioControls.classList.remove("hidden");
+        el.roomBadge.classList.remove("hidden");
+        el.roomBadgeText.textContent = state.roomCode;
+        el.peerCountBadge.classList.remove("hidden");
+        state.peersCount = 1;
+        el.peerCountBadge.textContent = "1 in room";
+      }
+
+      function leaveRoom() {
+        if (state.isRecording) stopRecording();
+        el.vdoFrame.src = "about:blank";
+        el.roomStage.classList.add("hidden");
+        el.studioControls.classList.add("hidden");
+        el.roomBadge.classList.add("hidden");
+        el.peerCountBadge.classList.add("hidden");
+        el.joinScreen.classList.remove("hidden");
+      }
+
+      // Listen for VDO.Ninja IFrame API events
+      window.addEventListener("message", (event) => {
+        if (event.source !== el.vdoFrame.contentWindow) return;
+        const data = event.data;
+        if (!data || typeof data !== "object") return;
+        if (data.action === "guest-connected") {
+          state.peersCount += 1;
+          el.peerCountBadge.textContent = `${state.peersCount} in room`;
+        } else if (data.action === "view-connection" && data.value === false) {
+          state.peersCount = Math.max(1, state.peersCount - 1);
+          el.peerCountBadge.textContent = `${state.peersCount} in room`;
+        }
+      });
+
+      function togglePresentSlides() {
+        if (!el.vdoFrame.contentWindow) return;
+        el.vdoFrame.contentWindow.postMessage({ action: "togglescreenshare" }, "*");
+        showToast("Toggled slide screen-share prompt inside the room.");
+      }
+
+      function formatDuration(ms) {
+        const totalSec = Math.floor(ms / 1000);
+        const m = String(Math.floor(totalSec / 60)).padStart(2, "0");
+        const s = String(totalSec % 60).padStart(2, "0");
+        return `${m}:${s}`;
+      }
+
+      function cleanupStreams() {
+        state.activeStreams.forEach((s) => s.getTracks().forEach((t) => t.stop()));
+        state.activeStreams = [];
+        if (state.audioCtx) {
+          state.audioCtx.close().catch(() => {});
+          state.audioCtx = null;
+        }
+      }
+
+      async function startRecording() {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+          showToast("Screen recording is not supported in this browser. Use desktop Chrome or Edge.");
+          return;
+        }
+        try {
+          const displayStream = await navigator.mediaDevices.getDisplayMedia({
+            video: { frameRate: { ideal: 30 } },
+            audio: true,
+            preferCurrentTab: true
+          });
+          state.activeStreams.push(displayStream);
+
+          let micStream = null;
+          try {
+            micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+            state.activeStreams.push(micStream);
+          } catch (_) {
+            showToast("Microphone unavailable—recording room audio only.");
+          }
+
+          const tracks = [...displayStream.getVideoTracks()];
+          const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          state.audioCtx = audioCtx;
+          const dest = audioCtx.createMediaStreamDestination();
+
+          let hasAudio = false;
+          if (displayStream.getAudioTracks().length > 0) {
+            audioCtx.createMediaStreamSource(new MediaStream(displayStream.getAudioTracks())).connect(dest);
+            hasAudio = true;
+          }
+          if (micStream && micStream.getAudioTracks().length > 0) {
+            audioCtx.createMediaStreamSource(new MediaStream(micStream.getAudioTracks())).connect(dest);
+            hasAudio = true;
+          }
+          if (hasAudio) {
+            tracks.push(...dest.stream.getAudioTracks());
+          }
+
+          const combinedStream = new MediaStream(tracks);
+          const mimeCandidates = [
+            "video/webm;codecs=vp9,opus",
+            "video/webm;codecs=vp8,opus",
+            "video/webm",
+            "video/mp4"
+          ];
+          const chosenMime = mimeCandidates.find((m) => MediaRecorder.isTypeSupported(m)) || "";
+          const recorder = new MediaRecorder(combinedStream, {
+            ...(chosenMime ? { mimeType: chosenMime } : {}),
+            videoBitsPerSecond: 1200000
+          });
+
+          state.recordedChunks = [];
+          state.lastMimeType = chosenMime || "video/webm";
+
+          recorder.ondataavailable = (e) => {
+            if (e.data && e.data.size > 0) state.recordedChunks.push(e.data);
+          };
+
+          recorder.onstop = () => {
+            clearInterval(state.timerInterval);
+            cleanupStreams();
+            setRecordingUI(false);
+            finalizeRecording();
+          };
+
+          // Stop cleanly if user clicks browser's native "Stop sharing" bar
+          displayStream.getVideoTracks()[0].addEventListener("ended", () => {
+            if (state.isRecording) stopRecording();
+          });
+
+          state.mediaRecorder = recorder;
+          recorder.start(1000);
+          state.startTime = Date.now();
+          setRecordingUI(true);
+        } catch (err) {
+          cleanupStreams();
+          setRecordingUI(false);
+          showToast("Recording cancelled or blocked by browser permissions.");
+        }
+      }
+
+      function stopRecording() {
+        if (state.mediaRecorder && state.mediaRecorder.state !== "inactive") {
+          state.mediaRecorder.stop();
+        }
+      }
+
+      function setRecordingUI(recording) {
+        state.isRecording = recording;
+        if (recording) {
+          el.recDot.classList.remove("hidden");
+          el.recIcon.classList.add("hidden");
+          el.recBtnText.textContent = "Stop Recording";
+          el.recTimer.classList.remove("hidden");
+          el.recTimer.textContent = "00:00";
+          el.btnRecord.classList.replace("bg-rose-600", "bg-red-700");
+          state.timerInterval = setInterval(() => {
+            el.recTimer.textContent = formatDuration(Date.now() - state.startTime);
+          }, 500);
+        } else {
+          el.recDot.classList.add("hidden");
+          el.recIcon.classList.remove("hidden");
+          el.recBtnText.textContent = "Record Group Video";
+          el.recTimer.classList.add("hidden");
+          el.btnRecord.classList.replace("bg-red-700", "bg-rose-600");
+        }
+      }
+
+      function finalizeRecording() {
+        if (!state.recordedChunks.length) return;
+        const blob = new Blob(state.recordedChunks, { type: state.lastMimeType });
+        state.lastBlob = blob;
+
+        const ext = state.lastMimeType.includes("mp4") ? "mp4" : "webm";
+        const ts = new Date().toISOString().slice(0, 16).replace(/[:T]/g, "-");
+        const safeRoom = (state.roomCode || "LabGroup").replace(/[^A-Za-z0-9_-]/g, "");
+        state.lastFilename = `${safeRoom}_${ts}.${ext}`;
+
+        const objUrl = URL.createObjectURL(blob);
+        el.previewVideo.src = objUrl;
+        el.btnDownloadVideo.href = objUrl;
+        el.btnDownloadVideo.download = state.lastFilename;
+
+        const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
+        const dur = formatDuration(Date.now() - state.startTime);
+        el.recordingMeta.textContent = `${state.lastFilename} • ${dur} • ${sizeMb} MB`;
+        el.reviewModal.classList.remove("hidden");
+
+        if (state.uploadUrl) {
+          uploadToDrive(blob, state.lastFilename, state.lastMimeType);
+        } else {
+          el.uploadStatusText.textContent = "No Teacher Drive URL configured—click Download Video to save.";
+          el.btnRetryUpload.classList.add("hidden");
+        }
+      }
+
+      async function uploadToDrive(blob, filename, mimeType) {
+        el.btnRetryUpload.classList.add("hidden");
+        el.uploadProgressWrap.classList.remove("hidden");
+        el.uploadProgressBar.style.width = "0%";
+        el.uploadProgressMeta.textContent = "Starting upload session...";
+        el.uploadStatusText.textContent = "Connecting to teacher's Google Drive...";
+
+        const totalBytes = blob.size;
+        const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
+        const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB (exact multiple of 256 KB required by Drive API)
+
+        try {
+          const initResp = await fetch(state.uploadUrl, {
+            method: "POST",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify({
+              filename,
+              mimeType,
+              fileSize: totalBytes,
+              origin: window.location.origin
+            })
+          });
+
+          const initData = await initResp.json();
+          if (!initData || !initData.ok || !initData.uploadUrl) {
+            throw new Error((initData && initData.error) || "Could not create Drive upload session");
+          }
+
+          const sessionUrl = initData.uploadUrl;
+          let offset = 0;
+          el.uploadStatusText.textContent = "Uploading directly to Google Drive...";
+
+          while (offset < totalBytes) {
+            const end = Math.min(offset + CHUNK_SIZE, totalBytes);
+            const chunk = blob.slice(offset, end);
+
+            const putResp = await fetch(sessionUrl, {
+              method: "PUT",
+              headers: {
+                "Content-Range": `bytes ${offset}-${end - 1}/${totalBytes}`
+              },
+              body: chunk
+            });
+
+            if (putResp.status === 200 || putResp.status === 201) {
+              offset = totalBytes;
+            } else if (putResp.status === 308) {
+              const rangeHeader = putResp.headers.get("Range");
+              if (rangeHeader) {
+                const match = rangeHeader.match(/bytes=0-(\d+)/);
+                offset = match ? parseInt(match[1], 10) + 1 : end;
+              } else {
+                offset = end;
+              }
+            } else {
+              throw new Error(`Chunk upload failed (HTTP ${putResp.status})`);
+            }
+
+            const pct = Math.min(100, Math.round((offset / totalBytes) * 100));
+            const doneMb = (offset / (1024 * 1024)).toFixed(1);
+            el.uploadProgressBar.style.width = `${pct}%`;
+            el.uploadProgressMeta.textContent = `${pct}% • ${doneMb} / ${totalMb} MB`;
+          }
+
+          el.uploadStatusText.textContent = "Saved to teacher's Google Drive!";
+          showToast("Full video saved to Google Drive.");
+        } catch (err) {
+          el.uploadStatusText.textContent = "Auto-upload interrupted. Click Download Video as backup, or retry.";
+          el.uploadProgressMeta.textContent = err && err.message ? err.message : "Upload error";
+          el.btnRetryUpload.classList.remove("hidden");
+        }
+      }
+
+      // Event Wiring
+      document.querySelectorAll(".preset-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          el.roomCode.value = btn.getAttribute("data-room-preset") || "";
+        });
+      });
+
+      el.joinForm.addEventListener("submit", (e) => {
+        e.preventDefault();
+        if (!el.studentName.value.trim() || !el.roomCode.value.trim()) return;
+        enterRoom(el.studentName.value, el.roomCode.value);
+      });
+
+      el.btnPresentSlides.addEventListener("click", togglePresentSlides);
+      el.btnRecord.addEventListener("click", () => {
+        if (state.isRecording) stopRecording();
+        else startRecording();
+      });
+      el.btnLeave.addEventListener("click", leaveRoom);
+
+      el.btnTeacherSetup.addEventListener("click", () => el.teacherModal.classList.remove("hidden"));
+      el.btnCloseTeacher.addEventListener("click", () => el.teacherModal.classList.add("hidden"));
+
+      el.btnCopyScript.addEventListener("click", () => {
+        copyText(el.appsScriptCode.textContent).then(() => showToast("Apps Script code copied!"));
+      });
+
+      el.btnSaveEndpoint.addEventListener("click", () => {
+        const val = el.uploadEndpointInput.value.trim();
+        state.uploadUrl = val;
+        try { localStorage.setItem(STORAGE_KEY_UPLOAD, val); } catch (_) {}
+        updateDriveBadge();
+        showToast(val ? "Google Drive upload URL saved." : "Google Drive upload URL cleared.");
+      });
+
+      el.btnCopyStudentLink.addEventListener("click", () => {
+        const base = window.location.href.split("?")[0];
+        const link = new URL(base);
+        const room = el.roomCode.value.trim() || "BioLabGroup1";
+        link.searchParams.set("room", room);
+        if (state.uploadUrl) link.searchParams.set("upload", state.uploadUrl);
+        el.generatedLinkPreview.textContent = link.toString();
+        el.generatedLinkPreview.classList.remove("hidden");
+        copyText(link.toString()).then(() => showToast("Pre-configured student link copied!"));
+      });
+
+      el.btnCloseReview.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
+      el.btnDiscardRecording.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
+      el.btnRetryUpload.addEventListener("click", () => {
+        if (state.lastBlob) uploadToDrive(state.lastBlob, state.lastFilename, state.lastMimeType);
+      });
+
+      loadSavedConfig();
+      if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+</body>
+</html>
