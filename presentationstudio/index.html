@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Lab Group Studio — VDO.Ninja Recorder</title>
+  <title>Presentation Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -16,9 +16,25 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
     .rec-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+    #auraBg {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      z-index: 0;
+      pointer-events: none;
+      display: block;
+    }
+    .aura-fallback {
+      background:
+        radial-gradient(circle at 20% 80%, rgba(14, 116, 144, 0.55), transparent 55%),
+        radial-gradient(circle at 75% 25%, rgba(234, 88, 12, 0.45), transparent 50%),
+        #050a18;
+    }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+<body class="aura-fallback text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden">
+  <canvas id="auraBg" aria-hidden="true"></canvas>
 
   <!-- Toast Notification -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl border border-slate-700 bg-slate-900/95 px-4 py-3 text-sm text-slate-100 shadow-2xl backdrop-blur">
@@ -29,22 +45,19 @@
   </div>
 
   <!-- Top Header / Control Bar -->
-  <header class="border-b border-slate-800 bg-slate-900/90 backdrop-blur px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
+  <header class="relative z-10 border-b border-white/15 bg-slate-950/55 backdrop-blur-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-3">
     <div class="flex items-center gap-3 min-w-0">
       <div class="h-9 w-9 rounded-lg bg-indigo-600 flex items-center justify-center shrink-0 shadow-md shadow-indigo-950/50">
         <i data-lucide="video" class="w-5 h-5 text-white"></i>
       </div>
       <div class="min-w-0">
-        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">Lab Group Studio</h1>
+        <h1 class="text-sm sm:text-base font-semibold tracking-tight text-white truncate">Presentation Studio</h1>
         <div class="flex items-center gap-2 text-xs text-slate-400">
           <span id="roomBadge" class="hidden inline-flex items-center gap-1 rounded-full bg-slate-800 px-2 py-0.5 text-slate-200 font-medium">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
             <span id="roomBadgeText"></span>
           </span>
           <span id="peerCountBadge" class="hidden text-slate-400">1 in room</span>
-          <span id="driveReadyBadge" class="hidden inline-flex items-center gap-1 text-emerald-400">
-            <i data-lucide="cloud" class="w-3.5 h-3.5"></i> Drive Auto-Save On
-          </span>
         </div>
       </div>
     </div>
@@ -72,60 +85,49 @@
       </button>
     </div>
 
-    <!-- Teacher Setup Button (Always Accessible) -->
-    <div class="flex items-center gap-2">
-      <button id="btnTeacherSetup" type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 px-3 py-2 text-xs font-medium text-slate-300 transition cursor-pointer">
-        <i data-lucide="settings" class="w-4 h-4"></i>
-        <span>Teacher Drive Setup</span>
-      </button>
-    </div>
+
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col relative">
+  <main class="flex-1 flex flex-col relative z-10">
 
     <!-- Join Screen -->
     <section id="joinScreen" class="flex-1 flex items-center justify-center p-4 sm:p-6">
-      <div class="w-full max-w-md rounded-2xl border border-slate-800 bg-slate-900/90 p-6 sm:p-8 shadow-2xl">
+      <div class="w-full max-w-md rounded-2xl border border-white/15 bg-slate-950/65 backdrop-blur-xl p-6 sm:p-8 shadow-2xl">
         <div class="mb-6">
-          <span class="inline-flex items-center gap-1.5 rounded-full bg-indigo-500/10 border border-indigo-500/20 px-2.5 py-1 text-xs font-medium text-indigo-300 mb-3">
-            Powered by VDO.Ninja
-          </span>
-          <h2 class="text-xl font-bold text-white">Join Your Lab Group</h2>
-          <p class="text-sm text-slate-400 mt-1">Enter your name and group code. Once inside, use <strong class="text-slate-200">Present Slides</strong> and <strong class="text-slate-200">Record Group Video</strong> in the top bar.</p>
+          <h2 class="text-xl font-bold text-white">Join Your Presentation Room</h2>
+          <p class="text-sm text-slate-400 mt-1.5 leading-relaxed">
+            Have <strong class="text-slate-200">one group member</strong> create a Meeting Password below and share it with the rest of your group. Everyone else enters that <strong class="text-slate-200">exact same password</strong> to join the same room.
+          </p>
         </div>
 
         <form id="joinForm" class="space-y-4">
           <div>
             <label for="studentName" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Your Name</label>
             <input id="studentName" type="text" required placeholder="e.g., Alex M."
-              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+              class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
           </div>
 
           <div>
-            <label for="roomCode" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Lab Group Room Code</label>
-            <input id="roomCode" type="text" required placeholder="e.g., BioLabGroup1" pattern="[A-Za-z0-9_-]{2,49}"
-              class="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
-            <div class="mt-2 flex flex-wrap gap-1.5">
-              <button type="button" data-room-preset="BioLabGroup1" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 1</button>
-              <button type="button" data-room-preset="BioLabGroup2" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 2</button>
-              <button type="button" data-room-preset="BioLabGroup3" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 3</button>
-              <button type="button" data-room-preset="BioLabGroup4" class="preset-btn rounded-lg border border-slate-700 bg-slate-800/70 hover:bg-slate-700 px-2.5 py-1 text-xs text-slate-300 transition cursor-pointer">Group 4</button>
-            </div>
+            <label for="roomCode" class="block text-xs font-medium uppercase tracking-wider text-slate-400 mb-1.5">Meeting Password</label>
+            <input id="roomCode" type="text" required placeholder="e.g., CellLab2026 (letters, numbers, - or _)" pattern="[A-Za-z0-9_-]{2,49}"
+              class="w-full rounded-xl border border-slate-700 bg-slate-950/70 px-3.5 py-2.5 text-sm text-white placeholder-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500" />
+            <p class="mt-1.5 text-[11px] text-slate-400">Make it unique to your group—no spaces (2–49 letters, numbers, hyphens, or underscores).</p>
           </div>
 
           <button type="submit"
             class="w-full rounded-xl bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 py-3 text-sm font-semibold text-white transition shadow-lg shadow-indigo-950/50 cursor-pointer flex items-center justify-center gap-2">
             <i data-lucide="door-open" class="w-4 h-4"></i>
-            <span>Enter Lab Room</span>
+            <span>Enter Presentation Room</span>
           </button>
         </form>
 
-        <div class="mt-5 rounded-xl border border-slate-800 bg-slate-950/70 p-3.5 text-xs text-slate-400 space-y-1">
-          <p class="font-medium text-slate-300">Quick Student Checklist:</p>
-          <p>1. Use <strong class="text-slate-200">Chrome</strong> or <strong class="text-slate-200">Edge</strong> on a laptop.</p>
-          <p>2. When clicking <strong class="text-slate-200">Record</strong>, click <strong class="text-slate-200">Share</strong> on the pre-selected tab so everyone's audio &amp; cameras are captured.</p>
+        <div class="mt-5 rounded-xl border border-white/10 bg-slate-950/55 p-3.5 text-xs text-slate-300 space-y-1.5 leading-relaxed">
+          <p class="font-semibold text-slate-200">How It Works:</p>
+          <p>1. <strong class="text-slate-200">Create &amp; share:</strong> One person chooses a Meeting Password and shares it with their group.</p>
+          <p>2. <strong class="text-slate-200">Join together:</strong> Use <strong class="text-slate-200">Chrome</strong> or <strong class="text-slate-200">Edge</strong> on a laptop and enter the exact same password.</p>
+          <p>3. <strong class="text-slate-200">Present:</strong> Click <strong class="text-slate-200">Present Slides</strong> in the top bar to share your presentation.</p>
+          <p>4. <strong class="text-slate-200">Record:</strong> One person clicks <strong class="text-slate-200">Record Group Video</strong> and selects <strong class="text-slate-200">Share</strong> on the pre-selected tab to capture everyone's cameras, slides, and audio.</p>
         </div>
       </div>
     </section>
@@ -175,6 +177,7 @@
         </div>
       </div>
 
+      <p class="text-xs text-slate-400">Keep this tab open until the Drive upload reaches 100%—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy to your computer.</p>
       <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
         <button id="btnDiscardRecording" type="button"
           class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-300 cursor-pointer">
@@ -189,98 +192,6 @@
     </div>
   </div>
 
-  <!-- Teacher Google Drive Setup Modal -->
-  <div id="teacherModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl max-h-[90vh] overflow-y-auto space-y-5">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-white">Teacher Setup: Auto-Save to Your Google Drive</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Deploy a free Google Apps Script once so student recordings upload straight into your Drive folder without needing your login.</p>
-        </div>
-        <button id="btnCloseTeacher" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
-        </button>
-      </div>
-
-      <div class="space-y-3 text-xs text-slate-300 leading-relaxed">
-        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2">
-          <p class="font-semibold text-white">Step 1: Create a Google Apps Script Receiver</p>
-          <p>Go to <strong class="text-indigo-300">script.google.com</strong> → New Project → paste this code, replace <code class="text-amber-300">YOUR_FOLDER_ID</code> with your Drive folder's ID, and click <strong class="text-white">Deploy → New deployment → Web app</strong> (Execute as: <em>Me</em>, Who has access: <em>Anyone</em>).</p>
-          <div class="relative">
-            <pre id="appsScriptCode" class="overflow-x-auto rounded-lg bg-slate-900 border border-slate-800 p-3 text-[11px] text-emerald-300 font-mono">function doPost(e) {
-  try {
-    var data = JSON.parse(e.postData.contents);
-    var folderId = "1svlC5eUK18OSSvUBsgvK4ux_PH2MXWgY";
-    DriveApp.getFolderById(folderId); // Ensures Drive write scope is authorized
-
-    var headers = {
-      "Authorization": "Bearer " + ScriptApp.getOAuthToken(),
-      "Content-Type": "application/json; charset=UTF-8",
-      "X-Upload-Content-Type": data.mimeType || "video/webm",
-      "X-Upload-Content-Length": String(data.fileSize || 0)
-    };
-    if (data.origin) {
-      headers["Origin"] = data.origin;
-    }
-
-    var res = UrlFetchApp.fetch(
-      "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable",
-      {
-        method: "post",
-        contentType: "application/json; charset=UTF-8",
-        headers: headers,
-        payload: JSON.stringify({
-          name: data.filename || "lab-presentation.webm",
-          mimeType: data.mimeType || "video/webm",
-          parents: [folderId]
-        }),
-        muteHttpExceptions: true
-      }
-    );
-
-    var resHeaders = res.getAllHeaders();
-    var uploadUrl = resHeaders["Location"] || resHeaders["location"];
-    if (res.getResponseCode() !== 200 || !uploadUrl) {
-      throw new Error("Drive init failed (" + res.getResponseCode() + "): " + res.getContentText());
-    }
-
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: true, uploadUrl: uploadUrl }))
-      .setMimeType(ContentService.MimeType.JSON);
-  } catch (err) {
-    return ContentService
-      .createTextOutput(JSON.stringify({ ok: false, error: err.toString() }))
-      .setMimeType(ContentService.MimeType.JSON);
-  }
-}</pre>
-            <button id="btnCopyScript" type="button"
-              class="absolute top-2 right-2 rounded-md bg-slate-800 hover:bg-slate-700 border border-slate-700 px-2.5 py-1 text-[11px] font-medium text-slate-200 cursor-pointer">
-              Copy Code
-            </button>
-          </div>
-          <p class="text-emerald-300/90">Uses Google Drive <strong>resumable chunked uploads</strong> (4 MB chunks). Apps Script only creates the one-time upload session—the full video streams straight to your Drive, easily handling 20-minute+ recordings (150–300 MB+).</p>
-        </div>
-
-        <div class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 space-y-2.5">
-          <p class="font-semibold text-white">Step 2: Paste Your Web App URL</p>
-          <input id="uploadEndpointInput" type="url" placeholder="https://script.google.com/macros/s/.../exec"
-            class="w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-white placeholder-slate-500 focus:border-indigo-500 focus:outline-none" />
-          <div class="flex flex-wrap items-center gap-2">
-            <button id="btnSaveEndpoint" type="button"
-              class="rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3.5 py-2 text-xs font-semibold text-white cursor-pointer">
-              Save Endpoint
-            </button>
-            <button id="btnCopyStudentLink" type="button"
-              class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3.5 py-2 text-xs font-medium text-slate-200 cursor-pointer">
-              Copy Pre-Configured Student Link
-            </button>
-          </div>
-          <p id="generatedLinkPreview" class="hidden text-[11px] text-indigo-300 break-all bg-slate-900 p-2 rounded border border-slate-800"></p>
-        </div>
-      </div>
-    </div>
-  </div>
-
   <script>
     (function () {
       const STORAGE_KEY_UPLOAD = "lab_studio_upload_url";
@@ -291,6 +202,7 @@
         roomCode: "",
         uploadUrl: "",
         isRecording: false,
+        hasUnsavedRecording: false,
         peersCount: 1,
         mediaRecorder: null,
         recordedChunks: [],
@@ -314,7 +226,6 @@
         roomBadge: document.getElementById("roomBadge"),
         roomBadgeText: document.getElementById("roomBadgeText"),
         peerCountBadge: document.getElementById("peerCountBadge"),
-        driveReadyBadge: document.getElementById("driveReadyBadge"),
         btnPresentSlides: document.getElementById("btnPresentSlides"),
         btnRecord: document.getElementById("btnRecord"),
         recDot: document.getElementById("recDot"),
@@ -322,15 +233,6 @@
         recBtnText: document.getElementById("recBtnText"),
         recTimer: document.getElementById("recTimer"),
         btnLeave: document.getElementById("btnLeave"),
-        btnTeacherSetup: document.getElementById("btnTeacherSetup"),
-        teacherModal: document.getElementById("teacherModal"),
-        btnCloseTeacher: document.getElementById("btnCloseTeacher"),
-        btnCopyScript: document.getElementById("btnCopyScript"),
-        appsScriptCode: document.getElementById("appsScriptCode"),
-        uploadEndpointInput: document.getElementById("uploadEndpointInput"),
-        btnSaveEndpoint: document.getElementById("btnSaveEndpoint"),
-        btnCopyStudentLink: document.getElementById("btnCopyStudentLink"),
-        generatedLinkPreview: document.getElementById("generatedLinkPreview"),
         reviewModal: document.getElementById("reviewModal"),
         btnCloseReview: document.getElementById("btnCloseReview"),
         btnDiscardRecording: document.getElementById("btnDiscardRecording"),
@@ -353,24 +255,6 @@
         showToast._t = setTimeout(() => el.toast.classList.add("hidden"), duration);
       }
 
-      function copyText(text) {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
-        }
-        return Promise.resolve(fallbackCopy(text));
-      }
-
-      function fallbackCopy(text) {
-        const ta = document.createElement("textarea");
-        ta.value = text;
-        ta.style.position = "fixed";
-        ta.style.opacity = "0";
-        document.body.appendChild(ta);
-        ta.select();
-        try { document.execCommand("copy"); } catch (_) {}
-        document.body.removeChild(ta);
-      }
-
       function loadSavedConfig() {
         const params = new URLSearchParams(window.location.search);
         const urlRoom = params.get("room");
@@ -380,16 +264,6 @@
         let savedUpload = "";
         try { savedUpload = localStorage.getItem(STORAGE_KEY_UPLOAD) || ""; } catch (_) {}
         state.uploadUrl = urlUpload || savedUpload || DEFAULT_UPLOAD_URL;
-        el.uploadEndpointInput.value = state.uploadUrl;
-        updateDriveBadge();
-      }
-
-      function updateDriveBadge() {
-        if (state.uploadUrl) {
-          el.driveReadyBadge.classList.remove("hidden");
-        } else {
-          el.driveReadyBadge.classList.add("hidden");
-        }
       }
 
       function enterRoom(name, room) {
@@ -400,6 +274,8 @@
         vdoUrl.searchParams.set("room", state.roomCode);
         vdoUrl.searchParams.set("label", state.studentName);
         vdoUrl.searchParams.set("screensharebutton", "");
+        vdoUrl.searchParams.set("screensharetype", "3");
+        vdoUrl.searchParams.set("nomirror", "");
         vdoUrl.searchParams.set("showlabels", "");
         vdoUrl.searchParams.set("cleanish", "");
 
@@ -587,6 +463,7 @@
         const sizeMb = (blob.size / (1024 * 1024)).toFixed(1);
         const dur = formatDuration(Date.now() - state.startTime);
         el.recordingMeta.textContent = `${state.lastFilename} • ${dur} • ${sizeMb} MB`;
+        state.hasUnsavedRecording = true;
         el.reviewModal.classList.remove("hidden");
 
         if (state.uploadUrl) {
@@ -661,6 +538,7 @@
             el.uploadProgressMeta.textContent = `${pct}% • ${doneMb} / ${totalMb} MB`;
           }
 
+          state.hasUnsavedRecording = false;
           el.uploadStatusText.textContent = "Saved to teacher's Google Drive!";
           showToast("Full video saved to Google Drive.");
         } catch (err) {
@@ -690,40 +568,166 @@
       });
       el.btnLeave.addEventListener("click", leaveRoom);
 
-      el.btnTeacherSetup.addEventListener("click", () => el.teacherModal.classList.remove("hidden"));
-      el.btnCloseTeacher.addEventListener("click", () => el.teacherModal.classList.add("hidden"));
-
-      el.btnCopyScript.addEventListener("click", () => {
-        copyText(el.appsScriptCode.textContent).then(() => showToast("Apps Script code copied!"));
-      });
-
-      el.btnSaveEndpoint.addEventListener("click", () => {
-        const val = el.uploadEndpointInput.value.trim();
-        state.uploadUrl = val;
-        try { localStorage.setItem(STORAGE_KEY_UPLOAD, val); } catch (_) {}
-        updateDriveBadge();
-        showToast(val ? "Google Drive upload URL saved." : "Google Drive upload URL cleared.");
-      });
-
-      el.btnCopyStudentLink.addEventListener("click", () => {
-        const base = window.location.href.split("?")[0];
-        const link = new URL(base);
-        const room = el.roomCode.value.trim() || "BioLabGroup1";
-        link.searchParams.set("room", room);
-        if (state.uploadUrl) link.searchParams.set("upload", state.uploadUrl);
-        el.generatedLinkPreview.textContent = link.toString();
-        el.generatedLinkPreview.classList.remove("hidden");
-        copyText(link.toString()).then(() => showToast("Pre-configured student link copied!"));
-      });
-
       el.btnCloseReview.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
       el.btnDiscardRecording.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
+      el.btnDownloadVideo.addEventListener("click", () => {
+        state.hasUnsavedRecording = false;
+        showToast("Backup copy downloading to your computer.");
+      });
+
       el.btnRetryUpload.addEventListener("click", () => {
         if (state.lastBlob) uploadToDrive(state.lastBlob, state.lastFilename, state.lastMimeType);
       });
 
+      // Prevent accidental tab close/refresh during recording or before saving
+      window.addEventListener("beforeunload", (e) => {
+        if (state.isRecording || state.hasUnsavedRecording) {
+          e.preventDefault();
+          e.returnValue = "";
+        }
+      });
+
       loadSavedConfig();
       if (window.lucide) window.lucide.createIcons();
+    })();
+  </script>
+  <script>
+    (function () {
+      const canvas = document.getElementById("auraBg");
+      if (!canvas) return;
+      function renderer(el) {
+        const gl = el.getContext("webgl", { alpha: false, antialias: false, preserveDrawingBuffer: true });
+        if (!gl) throw new Error("WebGL unavailable");
+        const p = gl.createProgram();
+        function compile(type, code) {
+          const shader = gl.createShader(type);
+          gl.shaderSource(shader, code);
+          gl.compileShader(shader);
+          if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(shader));
+          gl.attachShader(p, shader);
+        }
+        compile(gl.VERTEX_SHADER, "attribute vec2 pos;void main(){gl_Position=vec4(pos,0.,1.);}");
+        compile(gl.FRAGMENT_SHADER, `
+precision highp float;
+uniform int id;
+uniform vec2 size;
+uniform float time,motion,grain,hue;
+float bell(float x){return exp(-x*x);}
+float spot(float x,float y){return exp(-x*x-y*y);}
+float sat(float x){return clamp(x,0.,1.);}
+void main(){
+vec2 uv=gl_FragCoord.xy/size;
+float x=uv.x,y=1.-uv.y,t=time;
+float a=motion*sin(t), b=motion*sin(2.*t+.85), c=motion*cos(t+.2);
+float X=x-.5-.13*a,Y=y-.5-.09*b;
+vec3 col=vec3(.008,.012,.027);
+if(id==0){
+float center=.555-.345*(1.-2./(1.+exp(6.3*(x-.326-.11*a))))-.015*x+.047*a*sin(5.*x+t);
+float w=.185*sin(4.54*(x-.035-.055*c))+.026*a;
+float d=y-center;
+float blur=.009+.066*x*x+.006*x;
+float mask=smoothstep(-abs(w)-blur,-abs(w)+blur,d)*(1.-smoothstep(abs(w)-blur,abs(w)+blur,d));
+float f=sat(.66+.5*d*w/(w*w+.0005));
+vec3 light=mix(vec3(1.,.94,.97),vec3(.42,.81,1.),smoothstep(.12,.55,f));
+light=mix(light,vec3(.045,.24,1.),smoothstep(.43,1.,f));
+col+=vec3(.01,.035,.18)*spot(X/.43,Y/.6);
+col+=light*mask*(1.-.55*smoothstep(.57,1.,x));
+col+=vec3(.12,.23,.38)*bell(d/(.025+.05*x))*smoothstep(.42,.85,x);
+}else if(id==1){
+float r=length(vec2(X*.58,(y-.89-.1*c)*1.25));
+col=vec3(.072,.018,.004)+vec3(.86,.42,.085)*bell(r/.65)+vec3(.32,.51,.73)*bell(r/.43);
+}else if(id==2){
+col=vec3(.88,1.,.986)-vec3(.39,0.,.15)*spot((X+.22)/.46,(Y+.23)/.56)-vec3(.12,.013,.04)*spot((X-.32)/.49,(Y-.33)/.4);
+}else if(id==3){
+float d=length(vec2(x-.05-.18*a,y-1.66-.06*a))-1.11;
+col+=vec3(.025,.046,.14)*spot(X/.48,(y+.1)/.51);
+col+=vec3(.33,.44,.92)*exp(-abs(d)*15.)+vec3(.17,.18,.2)*bell((d-.063)/.16)+vec3(.15,.25,.99)*smoothstep(.095,.34,-d);
+}else if(id==4){
+col=vec3(.92,.68,.78)+vec3(.08,-.07,-.25)*spot((X+.02)/.54,(Y+.39)/.39)+vec3(-.11,.024,.156)*spot((X+.31)/.36,(Y+.06)/.28)+vec3(.018,-.049,-.1)*spot(X/.49,(Y-.22)/.4);
+}else if(id==5){
+float d=y-.64+.64*x+.105*a*sin(4.*x+t)+.06*c;
+float k=smoothstep(-.24,.13,d);
+col+=vec3(.02,.10,.52)*spot(X/.92,(d-.47)/.76)*smoothstep(-.12,.33,d);
+col+=vec3(.02,.48,.51)*spot(X/.53,(d-.38)/.58)*k;
+col+=vec3(.72,.55,.39)*bell((d-.104)/.21)*smoothstep(-.19,.7,x);
+col+=vec3(.89,.25,.0)*bell((d+.026)/.10)*smoothstep(.01,.97,x);
+col+=vec3(.37,.105,.155)*spot((x-.34)/.23,d/.105);
+}else if(id==6){
+float r=length(vec2(X*.36,(y+.03+.13*a)*1.58));
+col+=vec3(.12,.23,.96)*bell(r/.58)+vec3(.74,.65,.0)*bell(r/.327);
+}else if(id==7){
+float d=(x-.5-.14*a-.23*c*y)/(.22+.5*y);
+col+=vec3(.18,.18,.19)+vec3(.68,.68,.69)*bell(d)*(.99-.38*y)+.16*y;
+}else if(id==8){
+float d=x-.77+.43*y*y+.12*a+.08*b*y;
+col+=vec3(.04,.025,.14)*bell((d+.55)/.14);
+col+=smoothstep(-.065,.085,d)*(vec3(.29,.17,.78)+vec3(.49,.53,.22)*bell((d-.25)/.235));
+}else if(id==9){
+float d=y-.49+.23*X*X+.09*a*sin(x*4.+t);
+col+=vec3(.015,.33,.43)*smoothstep(0.,.51,y)+vec3(.02,.2,.24)*bell((d+.26)/.072);
+col+=vec3(.38,.36,.38)*bell((d+.13)/.039)*bell(X/.58)+vec3(.23,.32,.34)*bell((d+.02)/.139)+vec3(.45,.35,.3)*spot((X+.1)/.29,(d-.033)/.048);
+col+=vec3(.02,.1,.085)*spot(X/.52,(y-.88)/.11);
+}else if(id==10){
+float d=.72+.085*a+1.39*(x-.5)*(x-.5)-y;
+float l=bell(X/.37);
+col+=vec3(.11,.21,.95)*l*exp(-abs(d)*(d>0.?5.:28.))+vec3(.71,.79,1.)*exp(-abs(d)*145.)*(.3+l);
+}else{
+float d=abs(Y);
+col+=vec3(.004,.053,.092)+vec3(.036,.26,.37)*spot(X/.38,d/.33)+vec3(.18,.43,.43)*bell(X/.36)*exp(-d*17.)+vec3(.72,.64,.63)*bell(X/.46)*bell(d/.005)+vec3(.23,.21,.17)*spot(X/.068,d/.16);
+}
+vec3 axis=vec3(.57735027);
+col=clamp(col,0.,1.);
+col=col*cos(hue)+cross(axis,col)*sin(hue)+axis*dot(axis,col)*(1.-cos(hue));
+vec3 hash=fract(gl_FragCoord.xyx*.1031); hash+=dot(hash,hash.yzx+33.33); float noise=fract((hash.x+hash.y)*hash.z);
+gl_FragColor=vec4(col+(noise-.5)*grain*(.06+.16*sqrt(max(0.,col.g))),1.);
+}`);
+        gl.linkProgram(p);
+        if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+        gl.useProgram(p);
+        gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+        gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+        const pos = gl.getAttribLocation(p, "pos");
+        gl.enableVertexAttribArray(pos);
+        gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
+        const u = (k) => gl.getUniformLocation(p, k);
+        const loc = ["time", "motion", "grain", "hue"].map(u);
+        const size = u("size");
+        const id = u("id");
+        return (i, t, m, g, h, w = el.clientWidth, r = el.clientHeight) => {
+          const s = Math.min(devicePixelRatio || 1, 2, 2400 / Math.max(w, r, 1));
+          w = Math.round(w * s);
+          r = Math.round(r * s);
+          if (el.width !== w || el.height !== r) {
+            el.width = w;
+            el.height = r;
+            gl.viewport(0, 0, w, r);
+          }
+          gl.uniform2f(size, w, r);
+          gl.uniform1i(id, i);
+          [t, m / 100, g / 100, h * Math.PI / 180].forEach((v, j) => gl.uniform1f(loc[j], v));
+          gl.drawArrays(gl.TRIANGLES, 0, 3);
+        };
+      }
+
+      try {
+        const draw = renderer(canvas);
+        let t = 21.74668000000028;
+        let last = 0;
+        const paint = () => draw(5, t, 100, 0, -11);
+        const frame = (now) => {
+          t += Math.min(now - last, 80) * 0.000004 * 100;
+          last = now;
+          paint();
+          requestAnimationFrame(frame);
+        };
+        window.addEventListener("resize", paint);
+        paint();
+        if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          requestAnimationFrame(frame);
+        }
+      } catch (_) {
+        canvas.style.display = "none";
+      }
     })();
   </script>
 </body>
