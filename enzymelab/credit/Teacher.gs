@@ -5,9 +5,9 @@ const columns=['Assignment','Section','School email','Student','Status','Steps',
 function onOpen(){
  if(!app.getProperty("salt")&&tab_("Delivery")&&tab_("Delivery").getLastRow()===1)app.setProperty("salt",Utilities.getUuid()+Utilities.getUuid())
  SpreadsheetApp.getUi().createMenu('Simulations')
- .addItem('Assign or remind','showPanel').addItem('Refresh progress','refresh')
+ .addItem('Assign or remind','showPanel').addItem('Preview recipients','previewRecipients').addItem('Refresh progress','refresh')
  .addSeparator().addItem('Resend selected link','resend').addItem('Replace selected link','replaceLink')
- .addItem('Set up workbook','initialize').addToUi()
+ .addItem('Test student link','testStudentLink').addItem('Set up workbook','initialize').addToUi()
 }
 function book_(){return SpreadsheetApp.getActiveSpreadsheet()}
 function tab_(name){return book_().getSheetByName(name)}
@@ -54,7 +54,7 @@ function roster_(){
  const seen=new Set()
  return rows_('Roster',3).filter(r=>r.some(Boolean)).map(([mail,name,section])=>{
   mail=mail.toLowerCase().trim()
-  if(!/^[a-z0-9][a-z0-9._+-]*@malvernprep\.org$/.test(mail)||seen.has(mail))throw Error('Check invalid or duplicate roster email '+mail)
+  if(!/^[a-z0-9][a-z0-9._+-]*@[a-z0-9-]+(?:\.[a-z0-9-]+)+$/.test(mail)||seen.has(mail))throw Error('Check invalid or duplicate roster email '+mail)
   seen.add(mail)
   return [mail,clean_(name||mail.split('@')[0]),clean_(section)]
  })
@@ -226,78 +226,82 @@ function single_(replace){
  ui.alert(result)
 }
 function showPanel(){
- SpreadsheetApp.getUi().showModalDialog(HtmlService.createHtmlOutput(`
-<!doctype html>
-<meta charset="utf-8">
-<style>
-*{box-sizing:border-box}body{margin:0 20px;font:15px/1.45 Arial;color:#12373b}
-input,select,button{font:inherit;padding:9px;border:1px solid #9fb4b5;border-radius:5px}
-select,input[type=text]{width:100%}label{display:block;margin:12px 0 4px;font-weight:bold}
-#sections label{display:inline-block;margin:0 12px 6px 0;font-weight:normal}
-button{background:#124a44;color:white;cursor:pointer;padding:10px 19px;border:0}
-button:disabled{opacity:.5}#recipients{max-height:125px;overflow:auto;font-size:14px;color:#304949}
-#status{white-space:pre-line}#actions{display:flex;gap:8px;margin:14px 0}
-</style>
-<form hidden>
-<label for="task">Assignment</label><select id="task"><option value="">New assignment</option></select>
-<label for="sim">Simulation</label><select id="sim"></select>
-<label for="title">Email subject and assignment name</label>
-<input id="title" type="text" maxlength="100" required>
-<label>Sections</label><div id="sections"></div>
-<label for="mode">Action</label><select id="mode"><option value="invite">Send missing invitations</option><option value="remind">Remind incomplete students</option></select>
-<div id="actions"><button>Preview recipients</button><button type="button" id="send" hidden>Send</button></div>
-</form>
-<p role="status" id="status">Checking your roster…</p><div id="recipients"></div>
-<script>
-const el=id=>document.getElementById(id), form=document.querySelector('form')
-let proof,spec
-function clear(){
- el('send').hidden=true
- el('recipients').textContent=''
- el('status').textContent=''
- proof=null
+ const ui=SpreadsheetApp.getUi()
+ try{
+  const {catalog,sections,assignments}=choices()
+  const book=book_(),name='Assign'
+  let sh=tab_(name)
+  const marker='Simulation assignment'
+  if(sh&&sh.getRange('A1').getDisplayValue()!==marker)throw Error('An unrelated Assign tab already exists. Rename it first.')
+  if(!sh){
+   sh=book.insertSheet(name,0)
+   sh.setHiddenGridlines(true).setFrozenRows(1)
+   ;[196,290,36,355,200].forEach((w,i)=>sh.setColumnWidth(i+1,w))
+   sh.getRange('A1:B1').merge().setValue(marker)
+   sh.getRange('D1:E1').merge().setValue('Recipient preview')
+   sh.getRange('A1:E1').setBackground('#103d41').setFontColor('white').setFontWeight('bold').setFontSize(13)
+   sh.setRowHeight(1,44)
+   sh.getRange('A2:A4').setValues([['Simulation'],['Assignment name'],['Action']]).setFontWeight('bold')
+   sh.getRange('B2:B4').setBackground('#e5f4ee').setNumberFormat('@')
+   sh.getRange('B3').setNote('Type a unique name for a new assignment. Reuse the same name for late invitations and reminders.')
+   sh.getRange('A6:B6').setValues([['Include','Section']]).setBackground('#dceaea').setFontWeight('bold')
+   sh.getRange('A5:B5').merge().setValue('Next, choose Simulations → Preview recipients.').setFontStyle('italic')
+   sh.setRowHeights(2,10,33)
+  }
+  const count=Math.max(1,sh.getLastRow()-6)
+  const prior=new Set(sh.getRange(7,1,count,2).getValues().filter(r=>r[0]===true).map(r=>r[1]))
+  const option=(cell,list,strict)=>{
+   const range=sh.getRange(cell)
+   range.clearDataValidations()
+   if(list.length)range.setDataValidation(SpreadsheetApp.newDataValidation().requireValueInList(list,true).setAllowInvalid(!strict).build())
+   if(!range.getDisplayValue()||strict&&!list.includes(range.getDisplayValue()))range.setValue(list[0])
+  }
+  option('B2',catalog.map(x=>x.title),true)
+  option('B3',[...new Set([...catalog.map(x=>x.title),...Object.keys(assignments)])],false)
+  option('B4',['Send invitations','Remind incomplete students'],true)
+  sh.getRange(7,1,count,2).clearContent().clearDataValidations()
+  sh.getRange(7,1,sections.length,1).insertCheckboxes()
+  sh.getRange(7,2,sections.length,1).setNumberFormat('@')
+  sh.getRange(7,1,sections.length,2).setValues(sections.map(s=>[prior.has(s)||sections.length===1,s]))
+  sh.getRange('D2:E').clearContent().setBackground(null)
+  sh.getRange('D2').setValue('Choose sections and preview before sending.')
+  book.setActiveSheet(sh)
+ }catch(e){ui.alert('Could not open assignment',e.message+' No email was sent.',ui.ButtonSet.OK)}
 }
-function busy(value){for(const c of form.elements)c.disabled=value||(['sim','title'].includes(c.id)&&!!el('task').value)}
-function fail(e){busy(false);clear();el('status').textContent=e.message+' Check Delivery before retrying.'}
-form.oninput=clear
-google.script.run.withFailureHandler(fail).withSuccessHandler(data=>{
- for(const sim of data.catalog)el('sim').add(new Option(sim.title,sim.id))
- for(const name of Object.keys(data.assignments))el('task').add(new Option(name,name))
- for(const section of data.sections){
-  const label=document.createElement('label'),input=document.createElement('input')
-  input.type='checkbox';input.value=section;label.append(input,section);el('sections').append(label)
- }
- el('task').onchange=()=>{
-  const title=el('task').value
-  el('title').value=title||el('sim').selectedOptions[0].text
-  if(title)el('sim').value=data.assignments[title]
-  el('mode').value='invite';busy(false)
- }
- el('sim').onchange=()=>el('title').value=el('sim').selectedOptions[0].text
- el('task').onchange()
- form.hidden=false;clear()
-}).choices()
-form.onsubmit=e=>{
- e.preventDefault();clear()
- spec={sim:el('sim').value,name:el('title').value.trim(),sections:[...document.querySelectorAll(':checked')].filter(c=>c.type==='checkbox').map(c=>c.value),remind:el('mode').value==='remind'}
- busy(true);el('status').textContent='Checking completion and previous messages…'
- google.script.run.withFailureHandler(fail).withSuccessHandler(r=>{
-  busy(false);proof=r.proof
-  const n=r.recipients.length,count=Math.min(r.quota,n)
-  el('status').textContent=n+' eligible out of '+r.total+'. '+r.review+' need review.'+(n>count?' Daily quota allows '+count+' now.':'')+(spec.remind?' Students contacted today are excluded.':'')
-  el('send').textContent=(spec.remind?'Send reminders':'Send invitations')+' ('+count+')'
-  el('send').hidden=!count
-  for(const email of r.recipients){const line=document.createElement('div');line.textContent=email;el('recipients').append(line)}
- }).preview(spec)
+function readSpec_(sh){
+ const [[title],[name],[action]]=sh.getRange('B2:B4').getDisplayValues()
+ const sim=api_('catalog',{}).find(x=>x.title===title)
+ if(!sim||!['Send invitations','Remind incomplete students'].includes(action))throw Error('Reopen Assign or remind and check your selections.')
+ const sections=sh.getRange(7,1,Math.max(1,sh.getLastRow()-6),2).getValues().filter(r=>r[0]===true).map(r=>String(r[1]))
+ if(!sections.length)throw Error('Select at least one section.')
+ return {sim:sim.id,name:clean_(name),sections,remind:action==='Remind incomplete students'}
 }
-el('send').onclick=()=>{
- busy(true);el('status').textContent='Sending individual emails…'
- google.script.run.withFailureHandler(fail).withSuccessHandler(message=>{
-  busy(false);clear();el('status').textContent=message
- }).deliver(spec,proof)
-}
-</script>
-`).setWidth(525).setHeight(620),'Assign or remind')
+function previewRecipients(){
+ const ui=SpreadsheetApp.getUi(),sh=tab_('Assign')
+ if(!sh||sh.getRange('A1').getDisplayValue()!=='Simulation assignment')return showPanel()
+ let sending=false
+ try{
+  book_().setActiveSheet(sh)
+  sh.getRange('D2:E').clearContent().setBackground(null)
+  const spec=readSpec_(sh),p=preview(spec)
+  const outside=p.recipients.filter(x=>!x.endsWith('@malvernprep.org'))
+  const count=p.recipients.length
+  sh.getRange('D2:E2').setValues([[count+' eligible of '+p.total+' selected',p.review+' need review']]).setFontWeight('bold')
+  if(!count){sh.getRange('D3').setValue('No messages needed.');return}
+  sh.getRange(3,4,count,2).setNumberFormat('@').setValues(p.recipients.map((m,i)=>[m,i>=p.quota?'Pending quota':outside.includes(m)?'Outside school':'School'])).setBackgrounds(p.recipients.map(m=>outside.includes(m)?['#ffe7b0','#ffe7b0']:['#edf7f4','#edf7f4']))
+  SpreadsheetApp.flush()
+  if(!p.quota)return ui.alert('Google’s daily sending limit has been reached. No email was sent.')
+  const verb=spec.remind?'reminders':'invitations'
+  const list=count<=8?'\n\n'+p.recipients.join('\n'):'\n\nReview the full list in columns D and E.'
+  const warning=outside.length?'\n\nCheck the '+outside.length+' outside-school address(es) highlighted in yellow.':''
+  const title='Send '+Math.min(count,p.quota)+' '+verb+'?'
+  if(ui.alert(title,spec.name+' · '+spec.sections.join(', ')+list+warning+'\n\nChoose No to leave the preview open without sending.',ui.ButtonSet.YES_NO)!==ui.Button.YES)return
+  if(JSON.stringify(readSpec_(sh))!==JSON.stringify(spec))throw Error('Settings changed. Preview again.')
+  sending=true
+  const result=deliver(spec,p.proof)
+  sh.getRange('D2').setValue(result)
+  ui.alert(result)
+ }catch(e){ui.alert('Assignment',e.message+(sending?' Check Delivery before retrying.':' No email was sent.'),ui.ButtonSet.OK)}
 }
 
 function connectService(){
@@ -318,4 +322,13 @@ function checkService(){
  const [saved]=api_('status',info)
  if(saved.token!==replacement.token||saved.step!==0)throw Error('Storage check failed')
  console.log('Verified catalog, issue, duplicate prevention, replacement and status.')
+}
+
+function testStudentLink(){
+ const id=digest_(['teacher preview','peroxidase'])
+ const [s]=api_('issue',{sim:'peroxidase',ids:[id]})
+ if(s.url!=='https://stephenborish.github.io/simulations/enzymelab/assigned/'||!/^[0-9a-f]{64}$/.test(s.token))throw Error('Check the test link.')
+ const url=s.url+'#'+settings_().host+'/'+s.token
+ const html=HtmlService.createHtmlOutput('<main style="font:16px/1.5 Arial;color:#133f44;padding:10px"><b>'+s.step+' of '+s.total+' steps · '+s.correct+' of '+s.questions+' correct</b><p>This test saves your progress separately. No student emails or grades are created.</p><a style="color:white;background:#133f44;padding:10px 15px;display:inline-block;text-decoration:none" href="'+url+'" target="_blank" rel="noopener noreferrer">Open student test</a></main>').setWidth(400).setHeight(200)
+ SpreadsheetApp.getUi().showModalDialog(html,'Test the enzyme lab')
 }
