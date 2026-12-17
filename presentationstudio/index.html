@@ -18,6 +18,21 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
     .rec-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+    @keyframes rec-badge-flash {
+      0%, 100% {
+        background-color: rgba(220, 38, 38, 0.30);
+        border-color: rgba(248, 113, 113, 0.80);
+        box-shadow: 0 0 14px rgba(239, 68, 68, 0.45);
+      }
+      50% {
+        background-color: rgba(220, 38, 38, 0.12);
+        border-color: rgba(248, 113, 113, 0.30);
+        box-shadow: 0 0 4px rgba(239, 68, 68, 0.12);
+      }
+    }
+    .remote-rec-flash {
+      animation: rec-badge-flash 1.4s ease-in-out infinite;
+    }
     @keyframes progress-shimmer {
       0% { background-position: 200% 0; }
       100% { background-position: -200% 0; }
@@ -141,6 +156,13 @@
         <span id="recBtnText">Record</span>
         <span id="recTimer" class="hidden font-mono text-xs bg-rose-900/90 px-1.5 py-0.5 rounded">00:00</span>
       </button>
+
+      <div id="remoteRecIndicator" role="status" aria-live="polite"
+        class="hidden remote-rec-flash inline-flex items-center gap-2 rounded-lg border px-3.5 py-2 text-xs sm:text-sm font-semibold text-red-100 select-none">
+        <span class="h-2.5 w-2.5 rounded-full bg-red-400 rec-dot shrink-0"></span>
+        <span id="remoteRecText">Recording</span>
+        <span id="remoteRecTimer" class="font-mono text-xs bg-red-950/80 text-red-200 px-1.5 py-0.5 rounded">00:00</span>
+      </div>
 
       <button id="btnLeave" type="button"
         class="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
@@ -398,6 +420,13 @@
         viewedSlideIds: new Set(),
         remoteSlideActive: false,
         isRecording: false,
+        recBroadcastInterval: null,
+        remoteRecActive: false,
+        remoteRecorderName: "",
+        remoteRecorderUUID: "",
+        remoteRecStartedAt: 0,
+        remoteRecTimerInterval: null,
+        remoteRecTimeout: null,
         isUploading: false,
         uploadVerified: false,
         activeUploadSessionUrl: "",
@@ -451,6 +480,9 @@
         recIcon: document.getElementById("recIcon"),
         recBtnText: document.getElementById("recBtnText"),
         recTimer: document.getElementById("recTimer"),
+        remoteRecIndicator: document.getElementById("remoteRecIndicator"),
+        remoteRecText: document.getElementById("remoteRecText"),
+        remoteRecTimer: document.getElementById("remoteRecTimer"),
         btnLeave: document.getElementById("btnLeave"),
         reviewModal: document.getElementById("reviewModal"),
         btnCloseReview: document.getElementById("btnCloseReview"),
@@ -564,6 +596,7 @@
         el.joinCamBtnText.textContent = "Join Room with Camera";
         el.btnPresentSlides.disabled = true;
         el.btnRecord.disabled = true;
+        clearRemoteRecordingIndicator();
       }
 
       let slideCropTimer = null;
@@ -807,6 +840,8 @@
 
       function leaveRoom() {
         if (state.isRecording) stopRecording();
+        stopRecordingBroadcast(true);
+        clearRemoteRecordingIndicator();
         if (state.isPresentingSlides) stopSlideShare();
         stopSlideListener();
         state.cameraJoined = false;
@@ -843,6 +878,14 @@
 
         if (event.source !== el.vdoFrame.contentWindow) return;
 
+        // Handle room-wide custom P2P studio status messages (e.g., active recording indicator)
+        if ("dataReceived" in data && data.dataReceived && typeof data.dataReceived === "object") {
+          const studioMsg = data.dataReceived.psStudio;
+          if (studioMsg && typeof studioMsg === "object") {
+            handleRemoteStudioMessage(studioMsg, data.UUID || data.streamID || "");
+          }
+        }
+
         // Capture student display names from any VDO.Ninja API response or peer event
         if (data.streamIDs && typeof data.streamIDs === "object") {
           Object.entries(data.streamIDs).forEach(([sid, lbl]) => {
@@ -866,15 +909,111 @@
           state.peersCount += 1;
           el.peerCountBadge.textContent = `${state.peersCount} in room`;
           requestParticipantNames();
+          if (state.isRecording) broadcastRecordingStatus(true);
         } else if (data.action === "view-connection" && data.value !== false) {
           requestParticipantNames();
+          if (state.isRecording) broadcastRecordingStatus(true);
         } else if (data.action === "view-connection" && data.value === false) {
           state.peersCount = Math.max(1, state.peersCount - 1);
           el.peerCountBadge.textContent = `${state.peersCount} in room`;
           const key = data.streamID || data.UUID;
           if (key) state.participantNames.delete(key);
+          if (state.remoteRecActive && state.remoteRecorderUUID && (data.UUID === state.remoteRecorderUUID || data.streamID === state.remoteRecorderUUID)) {
+            clearRemoteRecordingIndicator();
+          }
         }
       });
+
+      function broadcastRecordingStatus(active) {
+        if (!el.vdoFrame || !el.vdoFrame.contentWindow || !state.cameraJoined) return;
+        try {
+          el.vdoFrame.contentWindow.postMessage(
+            {
+              sendData: {
+                psStudio: {
+                  type: "recording_status",
+                  active: Boolean(active),
+                  by: state.studentName || "Group member",
+                  startedAt: active ? state.startTime : 0,
+                  ts: Date.now()
+                }
+              }
+            },
+            "https://vdo.ninja"
+          );
+        } catch (_) {}
+      }
+
+      function startRecordingBroadcast() {
+        stopRecordingBroadcast(false);
+        broadcastRecordingStatus(true);
+        state.recBroadcastInterval = setInterval(() => {
+          if (state.isRecording) broadcastRecordingStatus(true);
+        }, 2500);
+      }
+
+      function stopRecordingBroadcast(sendStop = true) {
+        if (state.recBroadcastInterval) {
+          clearInterval(state.recBroadcastInterval);
+          state.recBroadcastInterval = null;
+        }
+        if (sendStop) broadcastRecordingStatus(false);
+      }
+
+      function handleRemoteStudioMessage(msg, senderId) {
+        if (msg.type !== "recording_status") return;
+        if (state.isRecording) return;
+        if (msg.active) {
+          showRemoteRecordingIndicator(msg.by || "", msg.startedAt || Date.now(), senderId);
+        } else {
+          clearRemoteRecordingIndicator();
+        }
+      }
+
+      function showRemoteRecordingIndicator(recorderName, startedAt, senderId) {
+        state.remoteRecActive = true;
+        state.remoteRecorderName = String(recorderName || "").trim();
+        state.remoteRecorderUUID = senderId || state.remoteRecorderUUID;
+        if (!state.remoteRecStartedAt || Math.abs(state.remoteRecStartedAt - startedAt) > 5000) {
+          state.remoteRecStartedAt = startedAt || Date.now();
+        }
+
+        el.btnRecord.classList.add("hidden");
+        el.remoteRecIndicator.classList.remove("hidden");
+        el.remoteRecText.textContent = state.remoteRecorderName
+          ? `Recording • ${state.remoteRecorderName}`
+          : "Recording";
+        el.remoteRecTimer.textContent = formatDuration(Math.max(0, Date.now() - state.remoteRecStartedAt));
+
+        if (!state.remoteRecTimerInterval) {
+          state.remoteRecTimerInterval = setInterval(() => {
+            if (!state.remoteRecActive) return;
+            el.remoteRecTimer.textContent = formatDuration(Math.max(0, Date.now() - state.remoteRecStartedAt));
+          }, 500);
+        }
+
+        if (state.remoteRecTimeout) clearTimeout(state.remoteRecTimeout);
+        state.remoteRecTimeout = setTimeout(() => {
+          clearRemoteRecordingIndicator();
+        }, 8000);
+      }
+
+      function clearRemoteRecordingIndicator() {
+        state.remoteRecActive = false;
+        state.remoteRecorderName = "";
+        state.remoteRecorderUUID = "";
+        state.remoteRecStartedAt = 0;
+        if (state.remoteRecTimerInterval) {
+          clearInterval(state.remoteRecTimerInterval);
+          state.remoteRecTimerInterval = null;
+        }
+        if (state.remoteRecTimeout) {
+          clearTimeout(state.remoteRecTimeout);
+          state.remoteRecTimeout = null;
+        }
+        el.remoteRecIndicator.classList.add("hidden");
+        el.btnRecord.classList.remove("hidden");
+      }
 
       function recordParticipantName(key, rawLabel) {
         if (!rawLabel || typeof rawLabel !== "string") return;
@@ -1175,6 +1314,7 @@
       function setRecordingUI(recording) {
         state.isRecording = recording;
         if (recording) {
+          clearRemoteRecordingIndicator();
           el.step3Num.classList.add("hidden");
           el.recDot.classList.remove("hidden");
           el.recIcon.classList.add("hidden");
@@ -1185,7 +1325,9 @@
           state.timerInterval = setInterval(() => {
             el.recTimer.textContent = formatDuration(Date.now() - state.startTime);
           }, 500);
+          startRecordingBroadcast();
         } else {
+          stopRecordingBroadcast(true);
           el.step3Num.classList.remove("hidden");
           el.recDot.classList.add("hidden");
           el.recIcon.classList.remove("hidden");
