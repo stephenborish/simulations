@@ -63,23 +63,23 @@
     </div>
 
     <!-- Active Studio Controls -->
-    <div id="studioControls" class="hidden flex items-center gap-2 flex-wrap">
+    <div id="studioControls" class="hidden flex items-center gap-2.5 flex-wrap">
       <button id="btnPresentSlides" type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
         <i data-lucide="presentation" class="w-4 h-4"></i>
-        <span>2. Present Slides</span>
+        <span>Present Slides</span>
       </button>
 
       <button id="btnRecord" type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
         <span id="recDot" class="hidden h-2.5 w-2.5 rounded-full bg-white rec-dot"></span>
         <i id="recIcon" data-lucide="circle-dot" class="w-4 h-4"></i>
-        <span id="recBtnText">3. Record Group Video</span>
-        <span id="recTimer" class="hidden font-mono text-xs bg-rose-800/80 px-1.5 py-0.5 rounded">00:00</span>
+        <span id="recBtnText">Record</span>
+        <span id="recTimer" class="hidden font-mono text-xs bg-rose-900/90 px-1.5 py-0.5 rounded">00:00</span>
       </button>
 
       <button id="btnLeave" type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
+        class="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
         <i data-lucide="log-out" class="w-4 h-4"></i>
         <span class="hidden sm:inline">Leave</span>
       </button>
@@ -128,7 +128,7 @@
                 <span class="h-6 w-6 rounded-full bg-white text-slate-950 text-xs font-bold flex items-center justify-center shrink-0 mt-0.5">4</span>
                 <div>
                   <p class="font-semibold text-white">Record the presentation</p>
-                  <p class="text-white/70 text-xs mt-0.5">Another member clicks <strong>Record Group Video</strong>, selects the pre-selected tab, and stops when finished.</p>
+                  <p class="text-white/70 text-xs mt-0.5">Another member clicks <strong>Record</strong>, selects the pre-selected tab, and stops when finished.</p>
                 </div>
               </li>
             </ol>
@@ -173,21 +173,21 @@
 
     <!-- Embedded VDO.Ninja Room -->
     <section id="roomStage" class="hidden flex-1 flex flex-col relative bg-black">
-      <!-- Compact Guided Next-Step Strip -->
-      <div id="guidedStrip" class="bg-slate-900/95 border-b border-white/10 px-4 py-1.5 flex flex-wrap items-center justify-center gap-x-5 gap-y-1 text-xs">
-        <div id="guideStep1" class="inline-flex items-center gap-1.5 text-emerald-300 font-medium">
-          <span class="h-4 w-4 rounded-full bg-emerald-500/20 border border-emerald-400/50 flex items-center justify-center text-[10px] font-bold">1</span>
-          <span>Turn on cam/mic below &amp; wait for group</span>
+      <!-- Clear Guided Workflow Bar -->
+      <div id="guidedStrip" class="bg-slate-950/90 border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
+        <div id="guideStep1" class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-white font-medium">
+          <span class="h-4 w-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">1</span>
+          <span>Wait for everyone's cameras</span>
         </div>
-        <span class="hidden sm:inline text-slate-600">→</span>
-        <div id="guideStep2" class="inline-flex items-center gap-1.5 text-sky-300 font-medium">
-          <span class="h-4 w-4 rounded-full bg-sky-500/20 border border-sky-400/50 flex items-center justify-center text-[10px] font-bold">2</span>
-          <span>Click <strong>Present Slides</strong> (top bar)</span>
+        <span class="hidden sm:inline text-white/30">→</span>
+        <div id="guideStep2" class="inline-flex items-center gap-2 rounded-full bg-sky-500/15 border border-sky-400/30 px-3 py-1 text-sky-200 font-medium">
+          <span class="h-4 w-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">2</span>
+          <span>One person clicks <strong>Present Slides</strong></span>
         </div>
-        <span class="hidden sm:inline text-slate-600">→</span>
-        <div id="guideStep3" class="inline-flex items-center gap-1.5 text-slate-300">
-          <span class="h-4 w-4 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-[10px] font-bold text-rose-300">3</span>
-          <span>One person clicks <strong>Record Group Video</strong></span>
+        <span class="hidden sm:inline text-white/30">→</span>
+        <div id="guideStep3" class="inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-rose-200 font-medium">
+          <span class="h-4 w-4 rounded-full bg-rose-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">3</span>
+          <span>Another person clicks <strong>Record</strong></span>
         </div>
       </div>
       <iframe id="vdoFrame"
@@ -204,7 +204,7 @@
     <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
         <div>
-          <h3 class="text-lg font-bold text-white">Lab Recording Ready</h3>
+          <h3 class="text-lg font-bold text-white">Presentation Recording Ready</h3>
           <p id="recordingMeta" class="text-xs text-slate-400 mt-0.5"></p>
         </div>
         <button id="btnCloseReview" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
@@ -214,16 +214,11 @@
 
       <video id="previewVideo" controls class="w-full rounded-xl bg-black max-h-80 border border-slate-800"></video>
 
-      <!-- Drive Upload Status Box -->
+      <!-- Auto-Submit Status Box -->
       <div id="uploadStatusBox" class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-sm space-y-2.5">
-        <div class="flex items-center justify-between gap-3">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span id="uploadIcon" class="text-indigo-400 shrink-0"><i data-lucide="cloud-upload" class="w-5 h-5"></i></span>
-            <span id="uploadStatusText" class="text-slate-300 truncate">Ready to save.</span>
-          </div>
-          <button id="btnRetryUpload" type="button" class="hidden shrink-0 rounded-lg bg-indigo-600 hover:bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white cursor-pointer">
-            Upload to Drive
-          </button>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span id="uploadIcon" class="text-indigo-400 shrink-0"><i data-lucide="cloud-upload" class="w-5 h-5"></i></span>
+          <span id="uploadStatusText" class="text-slate-300 truncate">Ready to submit.</span>
         </div>
         <div id="uploadProgressWrap" class="hidden space-y-1">
           <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
@@ -233,13 +228,14 @@
         </div>
       </div>
 
-      <p class="text-xs text-slate-400">Keep this tab open until the Drive upload reaches 100%—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy to your computer.</p>
+      <p class="text-xs text-slate-400">Keep this tab open until submission finishes—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy.</p>
       <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
-        <button id="btnDiscardRecording" type="button"
-          class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-4 py-2.5 text-xs sm:text-sm font-medium text-slate-300 cursor-pointer">
-          Close
+        <button id="btnRetryUpload" type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
+          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          <span id="btnSubmitLabel">Auto-Submit</span>
         </button>
-        <a id="btnDownloadVideo" download="lab-presentation.webm"
+        <a id="btnDownloadVideo" download="presentation.webm"
           class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Download Video</span>
@@ -295,7 +291,6 @@
         btnLeave: document.getElementById("btnLeave"),
         reviewModal: document.getElementById("reviewModal"),
         btnCloseReview: document.getElementById("btnCloseReview"),
-        btnDiscardRecording: document.getElementById("btnDiscardRecording"),
         previewVideo: document.getElementById("previewVideo"),
         recordingMeta: document.getElementById("recordingMeta"),
         uploadStatusText: document.getElementById("uploadStatusText"),
@@ -303,6 +298,7 @@
         uploadProgressBar: document.getElementById("uploadProgressBar"),
         uploadProgressMeta: document.getElementById("uploadProgressMeta"),
         btnRetryUpload: document.getElementById("btnRetryUpload"),
+        btnSubmitLabel: document.getElementById("btnSubmitLabel"),
         btnDownloadVideo: document.getElementById("btnDownloadVideo"),
         toast: document.getElementById("toast"),
         toastMsg: document.getElementById("toastMsg")
@@ -328,17 +324,17 @@
 
       function enterRoom(name, room) {
         state.studentName = name.trim();
-        state.roomCode = room.trim();
+        state.roomCode = room.trim().toLowerCase();
 
         const vdoUrl = new URL("https://vdo.ninja/");
         vdoUrl.searchParams.set("room", state.roomCode);
         vdoUrl.searchParams.set("label", state.studentName);
         vdoUrl.searchParams.set("screensharebutton", "");
-        vdoUrl.searchParams.set("screensharetype", "3");
+        vdoUrl.searchParams.set("sstype", "2");
         vdoUrl.searchParams.set("smallshare", "");
         vdoUrl.searchParams.set("nomirror", "");
         vdoUrl.searchParams.set("showlabels", "");
-        vdoUrl.searchParams.set("cleanish", "");
+        vdoUrl.searchParams.set("autostart", "");
 
         el.vdoFrame.src = vdoUrl.toString();
         el.joinScreen.classList.add("hidden");
@@ -358,8 +354,8 @@
         el.roomStage.classList.add("hidden");
         el.studioControls.classList.add("hidden");
         el.roomBadge.classList.add("hidden");
-        el.guideStep2.className = "inline-flex items-center gap-1.5 text-sky-300 font-medium";
-        el.guideStep3.className = "inline-flex items-center gap-1.5 text-slate-300";
+        el.guideStep2.className = "inline-flex items-center gap-2 rounded-full bg-sky-500/15 border border-sky-400/30 px-3 py-1 text-sky-200 font-medium";
+        el.guideStep3.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-rose-200 font-medium";
         el.peerCountBadge.classList.add("hidden");
         el.appHeader.classList.add("hidden");
         el.joinScreen.classList.remove("hidden");
@@ -381,10 +377,10 @@
 
       function togglePresentSlides() {
         if (!el.vdoFrame.contentWindow) return;
-        el.vdoFrame.contentWindow.postMessage({ action: "togglescreenshare" }, "*");
-        el.guideStep2.className = "inline-flex items-center gap-1.5 text-emerald-300 font-medium";
-        el.guideStep3.className = "inline-flex items-center gap-1.5 text-rose-300 font-semibold";
-        showToast("Pick your slides tab/window, then click Record Group Video.");
+        el.vdoFrame.contentWindow.postMessage({ function: "publishScreen" }, "*");
+        el.guideStep2.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-emerald-200 font-medium";
+        el.guideStep3.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/25 border border-rose-400/50 px-3 py-1 text-white font-semibold";
+        showToast("Pick your slides tab/window, then have another group member click Record.");
       }
 
       function formatDuration(ms) {
@@ -507,21 +503,21 @@
         if (recording) {
           el.recDot.classList.remove("hidden");
           el.recIcon.classList.add("hidden");
-          el.recBtnText.textContent = "Stop Recording";
+          el.recBtnText.textContent = "Stop";
           el.recTimer.classList.remove("hidden");
           el.recTimer.textContent = "00:00";
           el.btnRecord.classList.replace("bg-rose-600", "bg-red-700");
-          el.guideStep3.innerHTML = '<span class="h-2.5 w-2.5 rounded-full bg-rose-500 rec-dot"></span><span><strong>Recording live!</strong> Click Stop Recording when finished</span>';
+          el.guideStep3.innerHTML = '<span class="h-2.5 w-2.5 rounded-full bg-rose-400 rec-dot"></span><span><strong>Recording live!</strong> Click <strong>Stop</strong> when finished</span>';
           state.timerInterval = setInterval(() => {
             el.recTimer.textContent = formatDuration(Date.now() - state.startTime);
           }, 500);
         } else {
           el.recDot.classList.add("hidden");
           el.recIcon.classList.remove("hidden");
-          el.recBtnText.textContent = "3. Record Group Video";
+          el.recBtnText.textContent = "Record";
           el.recTimer.classList.add("hidden");
           el.btnRecord.classList.replace("bg-red-700", "bg-rose-600");
-          el.guideStep3.innerHTML = '<span class="h-4 w-4 rounded-full bg-rose-500/20 border border-rose-400/50 flex items-center justify-center text-[10px] font-bold text-rose-300">3</span><span>One person clicks <strong>Record Group Video</strong></span>';
+          el.guideStep3.innerHTML = '<span class="h-4 w-4 rounded-full bg-rose-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">3</span><span>Another person clicks <strong>Record</strong></span>';
         }
       }
 
@@ -555,11 +551,12 @@
       }
 
       async function uploadToDrive(blob, filename, mimeType) {
-        el.btnRetryUpload.classList.add("hidden");
+        el.btnRetryUpload.disabled = true;
+        el.btnSubmitLabel.textContent = "Submitting...";
         el.uploadProgressWrap.classList.remove("hidden");
         el.uploadProgressBar.style.width = "0%";
-        el.uploadProgressMeta.textContent = "Starting upload session...";
-        el.uploadStatusText.textContent = "Connecting to teacher's Google Drive...";
+        el.uploadProgressMeta.textContent = "Starting submission...";
+        el.uploadStatusText.textContent = "Connecting to submission folder...";
 
         const totalBytes = blob.size;
         const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
@@ -569,6 +566,8 @@
         try {
           const initResp = await fetch(state.uploadUrl, {
             method: "POST",
+            mode: "cors",
+            credentials: "omit",
             redirect: "follow",
             headers: { "Content-Type": "text/plain;charset=utf-8" },
             body: JSON.stringify({
@@ -584,16 +583,16 @@
           try {
             initData = JSON.parse(rawText);
           } catch (_) {
-            throw new Error("Apps Script returned non-JSON (check 'Who has access: Anyone' & New version deploy).");
+            throw new Error("Apps Script returned non-JSON (set 'Who has access: Anyone' & deploy New version).");
           }
           if (!initData || !initData.ok || !initData.uploadUrl) {
-            throw new Error((initData && initData.error) || "Could not create Drive upload session");
+            throw new Error((initData && initData.error) || "Could not start upload session");
           }
 
           stage = "Step 2 (Drive Upload)";
           const sessionUrl = initData.uploadUrl;
           let offset = 0;
-          el.uploadStatusText.textContent = "Uploading directly to Google Drive...";
+          el.uploadStatusText.textContent = "Auto-submitting presentation video...";
 
           while (offset < totalBytes) {
             const end = Math.min(offset + CHUNK_SIZE, totalBytes);
@@ -601,6 +600,8 @@
 
             const putResp = await fetch(sessionUrl, {
               method: "PUT",
+              mode: "cors",
+              credentials: "omit",
               headers: {
                 "Content-Type": mimeType || "video/webm",
                 "Content-Range": `bytes ${offset}-${end - 1}/${totalBytes}`
@@ -629,12 +630,15 @@
           }
 
           state.hasUnsavedRecording = false;
-          el.uploadStatusText.textContent = "Saved to teacher's Google Drive!";
-          showToast("Full video saved to Google Drive.");
+          el.uploadStatusText.textContent = "Submitted to your teacher's folder!";
+          el.btnSubmitLabel.textContent = "Submitted";
+          el.btnRetryUpload.disabled = true;
+          showToast("Presentation submitted automatically.");
         } catch (err) {
-          el.uploadStatusText.textContent = "Auto-upload interrupted. Click Download Video as backup, or retry.";
+          el.uploadStatusText.textContent = "Auto-submit interrupted. Click Auto-Submit to retry or Download Video.";
           el.uploadProgressMeta.textContent = `${stage}: ${err && err.message ? err.message : "Upload error"}`;
-          el.btnRetryUpload.classList.remove("hidden");
+          el.btnSubmitLabel.textContent = "Auto-Submit";
+          el.btnRetryUpload.disabled = false;
         }
       }
 
@@ -659,7 +663,6 @@
       el.btnLeave.addEventListener("click", leaveRoom);
 
       el.btnCloseReview.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
-      el.btnDiscardRecording.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
       el.btnDownloadVideo.addEventListener("click", () => {
         state.hasUnsavedRecording = false;
         showToast("Backup copy downloading to your computer.");
