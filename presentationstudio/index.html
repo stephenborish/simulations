@@ -6,6 +6,7 @@
   <title>Presentation Studio</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/gh/steveseguin/ninjasdk@latest/vdoninja-sdk.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -16,6 +17,49 @@
       50% { opacity: 0.45; transform: scale(0.85); }
     }
     .rec-dot { animation: pulse-dot 1.2s ease-in-out infinite; }
+    @keyframes progress-shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .upload-bar-active {
+      background: linear-gradient(90deg, #4f46e5 0%, #818cf8 45%, #38bdf8 55%, #4f46e5 100%);
+      background-size: 200% 100%;
+      animation: progress-shimmer 1.8s linear infinite;
+    }
+    @keyframes success-pop {
+      0% { opacity: 0; transform: scale(0.92) translateY(6px); }
+      60% { opacity: 1; transform: scale(1.02) translateY(0); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    @keyframes check-circle-draw {
+      0% { stroke-dashoffset: 166; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes check-mark-draw {
+      0% { stroke-dashoffset: 48; }
+      100% { stroke-dashoffset: 0; }
+    }
+    @keyframes success-ring-pulse {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.45); }
+      70% { box-shadow: 0 0 0 12px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+    .animate-success-pop {
+      animation: success-pop 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .check-circle {
+      stroke-dasharray: 166;
+      stroke-dashoffset: 166;
+      animation: check-circle-draw 0.55s cubic-bezier(0.65, 0, 0.45, 1) forwards;
+    }
+    .check-mark {
+      stroke-dasharray: 48;
+      stroke-dashoffset: 48;
+      animation: check-mark-draw 0.35s cubic-bezier(0.65, 0, 0.45, 1) 0.4s forwards;
+    }
+    .success-badge-ring {
+      animation: success-ring-pulse 1.4s ease-out 0.35s 2;
+    }
     #auraBg {
       position: fixed;
       inset: 0;
@@ -97,6 +141,8 @@
         <span class="hidden sm:inline">Leave</span>
       </button>
     </div>
+
+
   </header>
 
   <!-- Main Content -->
@@ -184,7 +230,7 @@
 
     <!-- Embedded VDO.Ninja Room -->
     <section id="roomStage" class="hidden flex-1 flex flex-col relative">
-      <!-- Clean Pre-Camera Ready Screen -->
+      <!-- Clean Pre-Camera Ready Screen (replaces VDO.Ninja's chooser) -->
       <div id="preJoinOverlay" class="flex-1 flex items-center justify-center p-6">
         <div class="w-full max-w-md rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-2xl p-8 text-center shadow-2xl space-y-5">
           <div class="mx-auto h-14 w-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/35 flex items-center justify-center">
@@ -212,64 +258,101 @@
   </main>
 
   <!-- Separate Slide Share Modal (keeps presenter webcam 100% active) -->
-  <div id="slideShareModal" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl space-y-3">
-      <div class="flex items-center justify-between">
+  <div id="slideShareModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-xl rounded-2xl border border-white/15 bg-slate-900/95 p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between gap-3">
         <div>
           <h3 class="text-base font-bold text-white">Share Your Slides</h3>
-          <p class="text-xs text-slate-400 mt-0.5">Click below to choose your slides tab or window. Your camera stays on.</p>
+          <p class="text-xs text-slate-300 mt-0.5">Click the screen icon below to pick your slides tab or window. Your camera stays visible.</p>
         </div>
-        <button id="btnCloseSlideModal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
-          <i data-lucide="x" class="w-5 h-5"></i>
+        <button id="btnCloseSlideModal" type="button" class="shrink-0 rounded-lg border border-slate-700 bg-slate-800/80 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-200 transition cursor-pointer">
+          Cancel
         </button>
       </div>
-      <div id="slideFrameHost" class="w-full h-56 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"></div>
+      <div id="slideFrameHost" class="w-full h-[430px] max-h-[68vh] rounded-xl overflow-hidden border border-slate-700 bg-slate-950"></div>
       <div class="flex items-center justify-between text-xs text-slate-400">
-        <span>This popup closes automatically once your slides appear.</span>
+        <span>Closes automatically as soon as your slides start sharing.</span>
         <button id="btnHideSlideModal" type="button" class="text-sky-400 hover:text-sky-300 font-medium cursor-pointer">Hide</button>
       </div>
     </div>
   </div>
 
   <!-- Post-Recording Review & Google Drive Upload Modal -->
-  <div id="reviewModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-    <div class="w-full max-w-2xl rounded-2xl border border-slate-800 bg-slate-900 p-6 shadow-2xl space-y-4">
-      <div class="flex items-center justify-between">
-        <div>
-          <h3 class="text-lg font-bold text-white">Presentation Recording Ready</h3>
-          <p id="recordingMeta" class="text-xs text-slate-400 mt-0.5"></p>
+  <div id="reviewModal" class="fixed inset-0 z-40 hidden bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="w-full max-w-2xl rounded-2xl border border-white/15 bg-slate-900/95 p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="min-w-0">
+          <h3 class="text-lg font-bold text-white tracking-tight">Presentation Recording Ready</h3>
+          <p id="recordingMeta" class="text-xs text-slate-400 mt-0.5 truncate"></p>
         </div>
-        <button id="btnCloseReview" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
+        <button id="btnCloseReview" type="button" aria-label="Close review" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white transition cursor-pointer">
           <i data-lucide="x" class="w-5 h-5"></i>
         </button>
       </div>
 
-      <video id="previewVideo" controls class="w-full rounded-xl bg-black max-h-80 border border-slate-800"></video>
+      <video id="previewVideo" controls class="w-full rounded-xl bg-black max-h-72 border border-white/10 shadow-inner"></video>
 
-      <!-- Auto-Submit Status Box -->
-      <div id="uploadStatusBox" class="rounded-xl border border-slate-800 bg-slate-950 p-3.5 text-sm space-y-2.5">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="uploadIcon" class="text-indigo-400 shrink-0"><i data-lucide="cloud-upload" class="w-5 h-5"></i></span>
-          <span id="uploadStatusText" class="text-slate-300 truncate">Ready to submit.</span>
-        </div>
-        <div id="uploadProgressWrap" class="hidden space-y-1">
-          <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
-            <div id="uploadProgressBar" class="h-full w-0 rounded-full bg-indigo-500 transition-all duration-150"></div>
+      <!-- Auto-Submit Status Panel -->
+      <div id="uploadStatusBox" class="rounded-2xl border border-slate-800 bg-slate-950/90 p-4 transition-colors duration-300">
+        <!-- Active Uploading / Idle State -->
+        <div id="uploadActiveView" class="space-y-3">
+          <div class="flex items-center justify-between gap-3">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span id="uploadSpinner" class="hidden h-4 w-4 rounded-full border-2 border-indigo-400/30 border-t-indigo-400 animate-spin shrink-0"></span>
+              <span id="uploadIcon" class="text-indigo-400 shrink-0"><i data-lucide="cloud-upload" class="w-5 h-5"></i></span>
+              <span id="uploadStatusText" class="text-sm font-medium text-slate-200 truncate">Ready to submit.</span>
+            </div>
+            <span id="uploadPctBadge" class="hidden shrink-0 rounded-full bg-indigo-500/15 border border-indigo-400/30 px-2.5 py-0.5 text-xs font-mono font-semibold text-indigo-300">0%</span>
           </div>
-          <p id="uploadProgressMeta" class="text-[11px] text-slate-400 font-mono">0%</p>
+          <div id="uploadProgressWrap" class="hidden space-y-1.5">
+            <div class="h-2.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div id="uploadProgressBar" class="h-full w-0 rounded-full upload-bar-active transition-all duration-300 ease-out"></div>
+            </div>
+            <div class="flex items-center justify-between text-[11px] text-slate-400 font-mono">
+              <span id="uploadProgressMeta">Preparing upload...</span>
+              <span id="uploadEtaText"></span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Verified Success State (Replaces Loading Bar) -->
+        <div id="uploadSuccessView" class="hidden flex items-center gap-4 py-1 animate-success-pop">
+          <div class="h-12 w-12 rounded-full bg-emerald-500/15 border border-emerald-400/40 flex items-center justify-center shrink-0 success-badge-ring">
+            <svg class="w-7 h-7" viewBox="0 0 52 52" fill="none" aria-hidden="true">
+              <circle class="check-circle" cx="26" cy="26" r="23" stroke="#34d399" stroke-width="3.5" stroke-linecap="round" />
+              <path class="check-mark" d="M15.5 27.2L22.5 34L36.8 19.5" stroke="#34d399" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <p class="text-base font-bold text-emerald-300 tracking-tight">Successfully submitted!</p>
+            <p id="uploadSuccessDetail" class="text-xs text-emerald-200/75 mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- Error / Interrupted State -->
+        <div id="uploadErrorView" class="hidden flex items-start gap-3 py-0.5">
+          <div class="h-9 w-9 rounded-full bg-rose-500/15 border border-rose-400/35 flex items-center justify-center shrink-0 mt-0.5 text-rose-400">
+            <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+          </div>
+          <div class="min-w-0 space-y-1">
+            <p class="text-sm font-semibold text-rose-300">Submission did not finish</p>
+            <p id="uploadErrorDetail" class="text-xs text-slate-300 break-words"></p>
+            <p class="text-[11px] text-slate-400">Click <strong class="text-slate-200">Auto-Submit</strong> to retry, or save a local copy with <strong class="text-slate-200">Download Video</strong>.</p>
+          </div>
         </div>
       </div>
 
-      <p class="text-xs text-slate-400">Keep this tab open until submission finishes—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy.</p>
+      <p id="reviewHelperText" class="text-xs text-slate-400">Keep this tab open until submission finishes—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy.</p>
+
       <div class="flex flex-wrap items-center justify-end gap-3 pt-1">
         <a id="btnDownloadVideo" download="presentation.webm"
-          class="inline-flex items-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
+          class="inline-flex items-center gap-2 rounded-xl border border-emerald-500/30 bg-emerald-600 hover:bg-emerald-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
           <i data-lucide="download" class="w-4 h-4"></i>
           <span>Download Video</span>
         </a>
         <button id="btnRetryUpload" type="button"
-          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
-          <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+          class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer">
+          <i id="btnSubmitIcon" data-lucide="cloud-upload" class="w-4 h-4"></i>
           <span id="btnSubmitLabel">Auto-Submit</span>
         </button>
       </div>
@@ -288,7 +371,13 @@
         cameraJoined: false,
         isPresentingSlides: false,
         slideFrame: null,
+        slideSdk: null,
+        slideStream: null,
         isRecording: false,
+        isUploading: false,
+        uploadVerified: false,
+        activeUploadSessionUrl: "",
+        activeUploadOffset: 0,
         hasUnsavedRecording: false,
         peersCount: 1,
         mediaRecorder: null,
@@ -336,10 +425,21 @@
         btnCloseReview: document.getElementById("btnCloseReview"),
         previewVideo: document.getElementById("previewVideo"),
         recordingMeta: document.getElementById("recordingMeta"),
+        uploadStatusBox: document.getElementById("uploadStatusBox"),
+        uploadActiveView: document.getElementById("uploadActiveView"),
+        uploadSuccessView: document.getElementById("uploadSuccessView"),
+        uploadSuccessDetail: document.getElementById("uploadSuccessDetail"),
+        uploadErrorView: document.getElementById("uploadErrorView"),
+        uploadErrorDetail: document.getElementById("uploadErrorDetail"),
+        uploadSpinner: document.getElementById("uploadSpinner"),
+        uploadIcon: document.getElementById("uploadIcon"),
         uploadStatusText: document.getElementById("uploadStatusText"),
+        uploadPctBadge: document.getElementById("uploadPctBadge"),
         uploadProgressWrap: document.getElementById("uploadProgressWrap"),
         uploadProgressBar: document.getElementById("uploadProgressBar"),
         uploadProgressMeta: document.getElementById("uploadProgressMeta"),
+        uploadEtaText: document.getElementById("uploadEtaText"),
+        reviewHelperText: document.getElementById("reviewHelperText"),
         btnRetryUpload: document.getElementById("btnRetryUpload"),
         btnSubmitLabel: document.getElementById("btnSubmitLabel"),
         btnDownloadVideo: document.getElementById("btnDownloadVideo"),
@@ -401,7 +501,6 @@
         vdoUrl.searchParams.set("label", state.studentName);
         vdoUrl.searchParams.set("webcam", "");
         vdoUrl.searchParams.set("autostart", "");
-        vdoUrl.searchParams.set("screensharebutton", "");
         vdoUrl.searchParams.set("sstype", "2");
         vdoUrl.searchParams.set("smallshare", "");
         vdoUrl.searchParams.set("nomirror", "");
@@ -409,6 +508,7 @@
         vdoUrl.searchParams.set("cleanish", "");
         vdoUrl.searchParams.set("hideheader", "");
         vdoUrl.searchParams.set("nofileshare", "");
+        vdoUrl.searchParams.set("base64css", btoa(encodeURIComponent(".video-label:empty{display:none!important;}")));
 
         el.vdoFrame.src = vdoUrl.toString();
         el.preJoinOverlay.classList.add("hidden");
@@ -437,10 +537,12 @@
         el.joinScreen.classList.remove("hidden");
       }
 
+      // Listen for VDO.Ninja IFrame API events
       window.addEventListener("message", (event) => {
         const data = event.data;
         if (!data || typeof data !== "object") return;
 
+        // Auto-hide the slide picker modal once the independent slide stream connects
         if (state.slideFrame && event.source === state.slideFrame.contentWindow) {
           if (data.action === "push-connection" && data.value !== false) {
             el.slideShareModal.classList.add("hidden");
@@ -461,30 +563,41 @@
         }
       });
 
-      function stopSlideShare() {
+      function setSlideBtnActive(active) {
+        state.isPresentingSlides = active;
+        if (active) {
+          el.presentBtnText.textContent = "Stop Slides";
+          el.btnPresentSlides.classList.remove("bg-sky-600", "hover:bg-sky-500");
+          el.btnPresentSlides.classList.add("bg-amber-600", "hover:bg-amber-500");
+        } else {
+          el.presentBtnText.textContent = "Present Slides";
+          el.btnPresentSlides.classList.remove("bg-amber-600", "hover:bg-amber-500");
+          el.btnPresentSlides.classList.add("bg-sky-600", "hover:bg-sky-500");
+        }
+      }
+
+      async function stopSlideShare() {
+        if (state.slideStream) {
+          state.slideStream.getTracks().forEach((t) => t.stop());
+          state.slideStream = null;
+        }
+        if (state.slideSdk) {
+          const sdk = state.slideSdk;
+          state.slideSdk = null;
+          try { await sdk.disconnect(); } catch (_) {}
+        }
         if (state.slideFrame) {
           state.slideFrame.src = "about:blank";
           state.slideFrame.remove();
           state.slideFrame = null;
         }
-        state.isPresentingSlides = false;
         el.slideShareModal.classList.add("hidden");
-        el.presentBtnText.textContent = "Present Slides";
-        el.btnPresentSlides.classList.remove("bg-amber-600", "hover:bg-amber-500");
-        el.btnPresentSlides.classList.add("bg-sky-600", "hover:bg-sky-500");
+        setSlideBtnActive(false);
       }
 
-      function togglePresentSlides() {
-        if (!state.cameraJoined) return;
-        if (state.isPresentingSlides) {
-          stopSlideShare();
-          showToast("Stopped sharing slides.");
-          return;
-        }
-
+      function openFallbackSlideModal() {
         const slideUrl = new URL("https://vdo.ninja/");
         slideUrl.searchParams.set("room", state.roomCode);
-        slideUrl.searchParams.set("label", `${state.studentName} (Slides)`);
         slideUrl.searchParams.set("screenshare2", "");
         slideUrl.searchParams.set("blind", "");
         slideUrl.searchParams.set("deaf", "");
@@ -492,6 +605,7 @@
         slideUrl.searchParams.set("nomirror", "");
         slideUrl.searchParams.set("cleanoutput", "");
         slideUrl.searchParams.set("hideheader", "");
+        slideUrl.searchParams.set("easyexit", "");
 
         el.slideFrameHost.innerHTML = "";
         const sf = document.createElement("iframe");
@@ -501,11 +615,73 @@
         el.slideFrameHost.appendChild(sf);
 
         state.slideFrame = sf;
-        state.isPresentingSlides = true;
-        el.presentBtnText.textContent = "Stop Slides";
-        el.btnPresentSlides.classList.remove("bg-sky-600", "hover:bg-sky-500");
-        el.btnPresentSlides.classList.add("bg-amber-600", "hover:bg-amber-500");
+        setSlideBtnActive(true);
         el.slideShareModal.classList.remove("hidden");
+      }
+
+      async function togglePresentSlides() {
+        if (!state.cameraJoined) return;
+        if (state.isPresentingSlides) {
+          await stopSlideShare();
+          showToast("Stopped sharing slides.");
+          return;
+        }
+
+        // Primary 1-click path: native browser picker + VDO.Ninja SDK (no popup!)
+        if (typeof window.VDONinjaSDK === "function" && navigator.mediaDevices && navigator.mediaDevices.getDisplayMedia) {
+          let displayStream = null;
+          try {
+            displayStream = await navigator.mediaDevices.getDisplayMedia({
+              video: { frameRate: { ideal: 30 } },
+              audio: false
+            });
+          } catch (_) {
+            showToast("Slide sharing cancelled.");
+            return;
+          }
+
+          el.btnPresentSlides.disabled = true;
+          el.presentBtnText.textContent = "Connecting...";
+
+          try {
+            const sdk = new window.VDONinjaSDK({
+              room: state.roomCode,
+              salt: "vdo.ninja"
+            });
+            await sdk.connect();
+            await sdk.joinRoom({ room: state.roomCode });
+            const streamId = "slides_" + Math.random().toString(36).slice(2, 10);
+            await sdk.publish(displayStream, { streamID: streamId, label: "" });
+
+            state.slideSdk = sdk;
+            state.slideStream = displayStream;
+
+            const videoTrack = displayStream.getVideoTracks()[0];
+            if (videoTrack) {
+              videoTrack.addEventListener("ended", () => {
+                if (state.isPresentingSlides) {
+                  stopSlideShare();
+                  showToast("Stopped sharing slides.");
+                }
+              });
+            }
+
+            setSlideBtnActive(true);
+            el.btnPresentSlides.disabled = false;
+            showToast("Slides are live! Your camera remains visible.");
+            return;
+          } catch (err) {
+            if (displayStream) displayStream.getTracks().forEach((t) => t.stop());
+            await stopSlideShare();
+            el.btnPresentSlides.disabled = false;
+            // Fallback to iframe modal only if direct SDK signaling fails
+            openFallbackSlideModal();
+            return;
+          }
+        }
+
+        // Fallback if SDK script was blocked by network
+        openFallbackSlideModal();
       }
 
       function formatDuration(ms) {
@@ -537,12 +713,15 @@
           });
           state.activeStreams.push(displayStream);
 
+          // Crop out the website header & guided bar so only the video room is recorded (Chrome/Edge)
           const videoTrack = displayStream.getVideoTracks()[0];
           if (videoTrack && window.CropTarget && typeof videoTrack.cropTo === "function") {
             try {
               const cropTarget = await CropTarget.fromElement(el.vdoFrame);
               await videoTrack.cropTo(cropTarget);
-            } catch (_) {}
+            } catch (_) {
+              // Gracefully keep full-tab capture if user selected another window/tab
+            }
           }
 
           let micStream = null;
@@ -598,6 +777,7 @@
             finalizeRecording();
           };
 
+          // Stop cleanly if user clicks browser's native "Stop sharing" bar
           displayStream.getVideoTracks()[0].addEventListener("ended", () => {
             if (state.isRecording) stopRecording();
           });
@@ -661,108 +841,305 @@
         const dur = formatDuration(Date.now() - state.startTime);
         el.recordingMeta.textContent = `${state.lastFilename} • ${dur} • ${sizeMb} MB`;
         state.hasUnsavedRecording = true;
+        state.uploadVerified = false;
+        state.activeUploadSessionUrl = "";
+        state.activeUploadOffset = 0;
+        setUploadPanelState("idle");
         el.reviewModal.classList.remove("hidden");
 
         if (state.uploadUrl) {
           uploadToDrive(blob, state.lastFilename, state.lastMimeType);
         } else {
-          el.uploadStatusText.textContent = "No Teacher Drive URL configured—click Download Video to save.";
+          setUploadPanelState("error", "No upload destination is configured—click Download Video to save.");
           el.btnRetryUpload.classList.add("hidden");
         }
       }
 
+      function setUploadPanelState(mode, detailText = "") {
+        el.uploadActiveView.classList.add("hidden");
+        el.uploadSuccessView.classList.add("hidden");
+        el.uploadErrorView.classList.add("hidden");
+        el.uploadStatusBox.className = "rounded-2xl border p-4 transition-colors duration-300";
+
+        if (mode === "uploading") {
+          el.uploadStatusBox.classList.add("border-indigo-500/30", "bg-slate-950/90");
+          el.uploadActiveView.classList.remove("hidden");
+          el.uploadSpinner.classList.remove("hidden");
+          el.uploadIcon.classList.add("hidden");
+          el.uploadPctBadge.classList.remove("hidden");
+          el.uploadProgressWrap.classList.remove("hidden");
+          el.btnRetryUpload.disabled = true;
+          el.btnRetryUpload.className = "inline-flex items-center gap-2 rounded-xl bg-indigo-600 disabled:opacity-60 disabled:cursor-not-allowed px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition";
+          el.btnSubmitLabel.textContent = "Submitting...";
+          el.reviewHelperText.innerHTML = 'Keep this tab open until submission finishes—or click <strong class="text-slate-200">Download Video</strong> to save a backup copy.';
+        } else if (mode === "success") {
+          el.uploadStatusBox.classList.add("border-emerald-500/40", "bg-emerald-950/35");
+          // Re-trigger SVG draw & pop animation cleanly each time
+          el.uploadSuccessView.classList.remove("hidden");
+          const clone = el.uploadSuccessView.cloneNode(true);
+          el.uploadSuccessView.replaceWith(clone);
+          el.uploadSuccessView = document.getElementById("uploadSuccessView");
+          el.uploadSuccessDetail = document.getElementById("uploadSuccessDetail");
+          el.uploadSuccessDetail.textContent = detailText;
+          el.btnRetryUpload.disabled = true;
+          el.btnRetryUpload.className = "inline-flex items-center gap-2 rounded-xl bg-emerald-600/25 border border-emerald-400/40 px-4 py-2.5 text-xs sm:text-sm font-semibold text-emerald-200 cursor-default";
+          el.btnSubmitLabel.textContent = "Submitted";
+          el.reviewHelperText.innerHTML = 'Your recording is verified and safely stored. You may save a backup with <strong class="text-slate-200">Download Video</strong> or close this window.';
+        } else if (mode === "error") {
+          el.uploadStatusBox.classList.add("border-rose-500/35", "bg-rose-950/25");
+          el.uploadErrorView.classList.remove("hidden");
+          el.uploadErrorDetail.textContent = detailText || "The connection was interrupted before the upload could be verified.";
+          el.btnRetryUpload.disabled = false;
+          el.btnRetryUpload.className = "inline-flex items-center gap-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 px-4 py-2.5 text-xs sm:text-sm font-semibold text-white transition cursor-pointer";
+          el.btnSubmitLabel.textContent = "Auto-Submit";
+          el.reviewHelperText.innerHTML = 'Click <strong class="text-slate-200">Auto-Submit</strong> to resume or retry, or save a local copy with <strong class="text-slate-200">Download Video</strong>.';
+        } else {
+          el.uploadStatusBox.classList.add("border-slate-800", "bg-slate-950/90");
+          el.uploadActiveView.classList.remove("hidden");
+          el.uploadSpinner.classList.add("hidden");
+          el.uploadIcon.classList.remove("hidden");
+          el.uploadPctBadge.classList.add("hidden");
+          el.uploadProgressWrap.classList.add("hidden");
+          el.uploadStatusText.textContent = "Ready to submit.";
+          el.btnRetryUpload.disabled = false;
+          el.btnSubmitLabel.textContent = "Auto-Submit";
+        }
+      }
+
+      function sleep(ms) {
+        return new Promise((resolve) => setTimeout(resolve, ms));
+      }
+
+      async function queryResumableOffset(sessionUrl, totalBytes) {
+        try {
+          const probe = await fetch(sessionUrl, {
+            method: "PUT",
+            mode: "cors",
+            credentials: "omit",
+            headers: { "Content-Range": `bytes */${totalBytes}` }
+          });
+          if (probe.status === 200 || probe.status === 201) {
+            const meta = await probe.json().catch(() => null);
+            return { done: true, offset: totalBytes, fileMeta: meta };
+          }
+          if (probe.status === 308) {
+            const rangeHeader = probe.headers.get("Range");
+            if (rangeHeader) {
+              const match = rangeHeader.match(/bytes=0-(\d+)/);
+              if (match) return { done: false, offset: parseInt(match[1], 10) + 1 };
+            }
+            return { done: false, offset: 0 };
+          }
+          if (probe.status === 404 || probe.status === 410) {
+            return { expired: true };
+          }
+        } catch (_) {}
+        return null;
+      }
+
       async function uploadToDrive(blob, filename, mimeType) {
-        el.btnRetryUpload.disabled = true;
-        el.btnSubmitLabel.textContent = "Submitting...";
-        el.uploadProgressWrap.classList.remove("hidden");
-        el.uploadProgressBar.style.width = "0%";
-        el.uploadProgressMeta.textContent = "Starting submission...";
-        el.uploadStatusText.textContent = "Connecting to submission folder...";
+        if (state.isUploading || state.uploadVerified) return;
+        state.isUploading = true;
 
         const totalBytes = blob.size;
         const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
-        const CHUNK_SIZE = 4 * 1024 * 1024;
+        const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB (exact multiple of 256 KB required by Drive API)
+        const MAX_CHUNK_RETRIES = 4;
+
+        setUploadPanelState("uploading");
+        el.uploadStatusText.textContent = "Preparing secure upload...";
+        el.uploadPctBadge.textContent = "0%";
+        el.uploadProgressBar.style.width = "0%";
+        el.uploadProgressMeta.textContent = `0.0 / ${totalMb} MB`;
+        el.uploadEtaText.textContent = "";
 
         let stage = "Step 1 (Apps Script)";
-        try {
-          const initResp = await fetch(state.uploadUrl, {
-            method: "POST",
-            mode: "cors",
-            credentials: "omit",
-            redirect: "follow",
-            headers: { "Content-Type": "text/plain;charset=utf-8" },
-            body: JSON.stringify({
-              filename,
-              mimeType,
-              fileSize: totalBytes,
-              origin: window.location.origin
-            })
-          });
+        const uploadStartedAt = Date.now();
+        let initialOffset = 0;
 
-          const rawText = await initResp.text();
-          let initData;
-          try {
-            initData = JSON.parse(rawText);
-          } catch (_) {
-            throw new Error("Apps Script returned non-JSON (set 'Who has access: Anyone' & deploy New version).");
+        try {
+          // Resume an existing Drive session if we already started uploading this recording
+          let sessionUrl = state.activeUploadSessionUrl;
+          let offset = 0;
+          let verifiedComplete = false;
+          let verifiedFileMeta = null;
+
+          if (sessionUrl) {
+            el.uploadStatusText.textContent = "Checking previous upload progress...";
+            const status = await queryResumableOffset(sessionUrl, totalBytes);
+            if (status && status.done) {
+              verifiedComplete = true;
+              verifiedFileMeta = status.fileMeta;
+              offset = totalBytes;
+            } else if (status && !status.expired && typeof status.offset === "number") {
+              offset = status.offset;
+              initialOffset = offset;
+            } else {
+              sessionUrl = "";
+              state.activeUploadSessionUrl = "";
+            }
           }
-          if (!initData || !initData.ok || !initData.uploadUrl) {
-            throw new Error((initData && initData.error) || "Could not start upload session");
+
+          if (!sessionUrl && !verifiedComplete) {
+            let initResp;
+            let lastInitErr;
+            for (let attempt = 1; attempt <= 3; attempt++) {
+              try {
+                initResp = await fetch(state.uploadUrl, {
+                  method: "POST",
+                  mode: "cors",
+                  credentials: "omit",
+                  redirect: "follow",
+                  headers: { "Content-Type": "text/plain;charset=utf-8" },
+                  body: JSON.stringify({
+                    filename,
+                    mimeType,
+                    fileSize: totalBytes,
+                    origin: window.location.origin
+                  })
+                });
+                break;
+              } catch (netErr) {
+                lastInitErr = netErr;
+                if (attempt < 3) {
+                  el.uploadStatusText.textContent = `Reconnecting (attempt ${attempt + 1}/3)...`;
+                  await sleep(1000 * attempt);
+                }
+              }
+            }
+            if (!initResp) throw lastInitErr || new Error("Could not reach upload server");
+
+            const rawText = await initResp.text();
+            let initData;
+            try {
+              initData = JSON.parse(rawText);
+            } catch (_) {
+              throw new Error("Upload server returned an unexpected response.");
+            }
+            if (!initData || !initData.ok || !initData.uploadUrl) {
+              throw new Error((initData && initData.error) || "Could not start upload session");
+            }
+
+            sessionUrl = initData.uploadUrl;
+            state.activeUploadSessionUrl = sessionUrl;
           }
 
           stage = "Step 2 (Drive Upload)";
-          const sessionUrl = initData.uploadUrl;
-          let offset = 0;
-          el.uploadStatusText.textContent = "Auto-submitting presentation video...";
+          el.uploadStatusText.textContent = "Uploading presentation...";
 
-          while (offset < totalBytes) {
-            const end = Math.min(offset + CHUNK_SIZE, totalBytes);
-            const chunk = blob.slice(offset, end);
+          while (!verifiedComplete && offset < totalBytes) {
+            let chunkDone = false;
 
-            const putResp = await fetch(sessionUrl, {
-              method: "PUT",
-              mode: "cors",
-              credentials: "omit",
-              headers: {
-                "Content-Type": mimeType || "video/webm",
-                "Content-Range": `bytes ${offset}-${end - 1}/${totalBytes}`
-              },
-              body: chunk
-            });
+            for (let attempt = 1; attempt <= MAX_CHUNK_RETRIES; attempt++) {
+              const end = Math.min(offset + CHUNK_SIZE, totalBytes);
+              const chunk = blob.slice(offset, end);
+              try {
+                const putResp = await fetch(sessionUrl, {
+                  method: "PUT",
+                  mode: "cors",
+                  credentials: "omit",
+                  headers: {
+                    "Content-Type": mimeType || "video/webm",
+                    "Content-Range": `bytes ${offset}-${end - 1}/${totalBytes}`
+                  },
+                  body: chunk
+                });
 
-            if (putResp.status === 200 || putResp.status === 201) {
-              offset = totalBytes;
-            } else if (putResp.status === 308) {
-              const rangeHeader = putResp.headers.get("Range");
-              if (rangeHeader) {
-                const match = rangeHeader.match(/bytes=0-(\d+)/);
-                offset = match ? parseInt(match[1], 10) + 1 : end;
-              } else {
-                offset = end;
+                if (putResp.status === 200 || putResp.status === 201) {
+                  el.uploadStatusText.textContent = "Verifying upload...";
+                  verifiedFileMeta = await putResp.json().catch(() => null);
+                  offset = totalBytes;
+                  verifiedComplete = true;
+                  chunkDone = true;
+                  break;
+                } else if (putResp.status === 308) {
+                  const rangeHeader = putResp.headers.get("Range");
+                  if (rangeHeader) {
+                    const match = rangeHeader.match(/bytes=0-(\d+)/);
+                    offset = match ? parseInt(match[1], 10) + 1 : end;
+                  } else {
+                    offset = end;
+                  }
+                  state.activeUploadOffset = offset;
+                  chunkDone = true;
+                  break;
+                } else if (putResp.status === 404 || putResp.status === 410) {
+                  state.activeUploadSessionUrl = "";
+                  throw new Error("Upload session expired. Click Auto-Submit to start a fresh upload.");
+                } else if (putResp.status >= 500 || putResp.status === 429) {
+                  throw new Error(`Temporary server busy (HTTP ${putResp.status})`);
+                } else {
+                  throw new Error(`Upload rejected (HTTP ${putResp.status})`);
+                }
+              } catch (chunkErr) {
+                if (attempt >= MAX_CHUNK_RETRIES || (chunkErr && chunkErr.message && chunkErr.message.includes("session expired"))) {
+                  throw chunkErr;
+                }
+                el.uploadStatusText.textContent = `Connection hiccup — retrying (${attempt}/${MAX_CHUNK_RETRIES - 1})...`;
+                await sleep(1000 * Math.pow(2, attempt - 1));
+
+                const probe = await queryResumableOffset(sessionUrl, totalBytes);
+                if (probe && probe.done) {
+                  verifiedComplete = true;
+                  verifiedFileMeta = probe.fileMeta;
+                  offset = totalBytes;
+                  chunkDone = true;
+                  break;
+                } else if (probe && !probe.expired && typeof probe.offset === "number") {
+                  offset = probe.offset;
+                  state.activeUploadOffset = offset;
+                  if (offset >= end) {
+                    chunkDone = true;
+                    break;
+                  }
+                }
+                el.uploadStatusText.textContent = "Uploading presentation...";
               }
-            } else {
-              throw new Error(`Chunk upload failed (HTTP ${putResp.status})`);
+            }
+
+            if (!chunkDone) {
+              throw new Error("Could not complete video chunk upload after multiple retries.");
             }
 
             const pct = Math.min(100, Math.round((offset / totalBytes) * 100));
             const doneMb = (offset / (1024 * 1024)).toFixed(1);
             el.uploadProgressBar.style.width = `${pct}%`;
-            el.uploadProgressMeta.textContent = `${pct}% • ${doneMb} / ${totalMb} MB`;
+            el.uploadPctBadge.textContent = `${pct}%`;
+            el.uploadProgressMeta.textContent = `${doneMb} / ${totalMb} MB`;
+
+            const elapsedSec = (Date.now() - uploadStartedAt) / 1000;
+            const bytesSent = Math.max(0, offset - initialOffset);
+            if (elapsedSec > 1 && bytesSent > 0 && offset < totalBytes) {
+              const rate = bytesSent / elapsedSec;
+              const remSec = Math.max(1, Math.ceil((totalBytes - offset) / rate));
+              el.uploadEtaText.textContent = remSec < 60 ? `~${remSec}s left` : `~${Math.ceil(remSec / 60)}m left`;
+            } else if (offset >= totalBytes) {
+              el.uploadEtaText.textContent = "Finalizing...";
+            }
+          }
+
+          if (!verifiedComplete) {
+            throw new Error("Server did not confirm final file completion. Please retry.");
           }
 
           state.hasUnsavedRecording = false;
-          el.uploadStatusText.textContent = "Submitted to your teacher's folder!";
-          el.btnSubmitLabel.textContent = "Submitted";
-          el.btnRetryUpload.disabled = true;
-          showToast("Presentation submitted automatically.");
+          state.uploadVerified = true;
+          state.activeUploadSessionUrl = "";
+          const doneTime = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+          const verifiedNote = (verifiedFileMeta && verifiedFileMeta.id)
+            ? `Verified • ${totalMb} MB uploaded at ${doneTime}`
+            : `Confirmed • ${totalMb} MB uploaded at ${doneTime}`;
+          setUploadPanelState("success", verifiedNote);
+          showToast("Successfully submitted!");
         } catch (err) {
-          el.uploadStatusText.textContent = "Auto-submit interrupted. Click Auto-Submit to retry or Download Video.";
-          el.uploadProgressMeta.textContent = `${stage}: ${err && err.message ? err.message : "Upload error"}`;
-          el.btnSubmitLabel.textContent = "Auto-Submit";
-          el.btnRetryUpload.disabled = false;
+          const reason = err && err.message ? err.message : "Network connection lost";
+          setUploadPanelState("error", `${stage}: ${reason}`);
+        } finally {
+          state.isUploading = false;
         }
       }
 
+      // Event Wiring
       document.querySelectorAll(".preset-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           el.roomCode.value = btn.getAttribute("data-room-preset") || "";
@@ -786,7 +1163,13 @@
 
       el.btnCloseSlideModal.addEventListener("click", stopSlideShare);
       el.btnHideSlideModal.addEventListener("click", () => el.slideShareModal.classList.add("hidden"));
-      el.btnCloseReview.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
+      el.btnCloseReview.addEventListener("click", () => {
+        if (state.isUploading) {
+          showToast("Upload is still in progress—please wait until it finishes.");
+          return;
+        }
+        el.reviewModal.classList.add("hidden");
+      });
       el.btnDownloadVideo.addEventListener("click", () => {
         state.hasUnsavedRecording = false;
         showToast("Backup copy downloading to your computer.");
@@ -796,6 +1179,7 @@
         if (state.lastBlob) uploadToDrive(state.lastBlob, state.lastFilename, state.lastMimeType);
       });
 
+      // Prevent accidental tab close/refresh during recording or before saving
       window.addEventListener("beforeunload", (e) => {
         if (state.isRecording || state.hasUnsavedRecording) {
           e.preventDefault();
