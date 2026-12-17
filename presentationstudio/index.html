@@ -145,7 +145,7 @@
   </header>
 
   <!-- Main Content -->
-  <main class="flex-1 flex flex-col relative z-10">
+  <main class="flex-1 min-h-0 flex flex-col relative z-10">
 
     <!-- Join Screen -->
     <section id="joinScreen" class="flex-1 flex items-center justify-center px-6 py-10 sm:px-10">
@@ -226,7 +226,7 @@
     </section>
 
     <!-- Embedded VDO.Ninja Room -->
-    <section id="roomStage" class="hidden flex-1 flex flex-col relative">
+    <section id="roomStage" class="hidden flex-1 min-h-0 flex flex-col relative">
       <!-- Clean Pre-Camera Ready Screen (replaces VDO.Ninja's chooser) -->
       <div id="preJoinOverlay" class="flex-1 flex items-center justify-center p-6">
         <div class="w-full max-w-md rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-2xl p-8 text-center shadow-2xl space-y-5">
@@ -245,10 +245,10 @@
         </div>
       </div>
 
-      <div id="captureArea" class="hidden flex-1 flex flex-col bg-black h-[calc(100dvh-58px)] max-h-[calc(100dvh-58px)] w-full overflow-hidden">
+      <div id="captureArea" class="hidden flex-1 min-h-0 flex flex-col bg-black w-full overflow-hidden">
         <!-- Large Presentation Stage (visible only while slides are being shared) -->
         <div id="slideStage" class="hidden flex-1 min-h-0 w-full bg-black flex items-center justify-center relative overflow-hidden">
-          <video id="slideStageVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain bg-black"></video>
+          <video id="slideStageVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain bg-black transition-transform duration-300 ease-out origin-center"></video>
         </div>
 
         <!-- Student Cameras (full height normally; compact horizontal bottom strip when slides are live) -->
@@ -368,10 +368,13 @@
     (function () {
       const STORAGE_KEY_UPLOAD = "lab_studio_upload_url";
       const DEFAULT_UPLOAD_URL = "https://script.google.com/macros/s/AKfycbwfiiqJ2DIa19tlNIBKHkw4nQEOD_F9hEkF7rHEboNiO4eWGEkWGOAgss-JGrGiDal7/exec";
+      const PRIVATE_ROOM_NAMESPACE = "mp-presentation-studio-2026-v1::borish-lab";
 
       const state = {
         studentName: "",
         roomCode: "",
+        privateRoomId: "",
+        privateRoomPassword: "",
         uploadUrl: "",
         cameraJoined: false,
         isPresentingSlides: false,
@@ -479,11 +482,51 @@
         state.uploadUrl = urlUpload || savedUpload || DEFAULT_UPLOAD_URL;
       }
 
-      function enterRoom(name, room) {
+      async function derivePrivateRoomCredentials(passcode) {
+        const normalized = `${PRIVATE_ROOM_NAMESPACE}|${String(passcode || "").trim().toLowerCase()}`;
+        let hex = "";
+        if (window.crypto && window.crypto.subtle && typeof TextEncoder !== "undefined") {
+          try {
+            const bytes = new TextEncoder().encode(normalized);
+            const digest = await window.crypto.subtle.digest("SHA-256", bytes);
+            hex = Array.from(new Uint8Array(digest))
+              .map((b) => b.toString(16).padStart(2, "0"))
+              .join("");
+          } catch (_) {}
+        }
+        if (!hex) {
+          // Deterministic fallback if Web Crypto is unavailable
+          let h1 = 0x811c9dc5;
+          let h2 = 0x01000193;
+          for (let i = 0; i < normalized.length; i++) {
+            const c = normalized.charCodeAt(i);
+            h1 = Math.imul(h1 ^ c, 16777619) >>> 0;
+            h2 = Math.imul(h2 ^ (c + i), 2246822519) >>> 0;
+          }
+          hex = (
+            h1.toString(16).padStart(8, "0") +
+            h2.toString(16).padStart(8, "0") +
+            (h1 ^ h2).toString(16).padStart(8, "0") +
+            Math.imul(h1, 2654435761).toString(16).padStart(8, "0") +
+            Math.imul(h2, 1597334677).toString(16).padStart(8, "0") +
+            ((h1 + h2) >>> 0).toString(16).padStart(8, "0")
+          );
+        }
+        return {
+          roomId: "mpps" + hex.slice(0, 20),
+          password: hex.slice(20, 44)
+        };
+      }
+
+      async function enterRoom(name, room) {
         state.studentName = name.trim();
         state.roomCode = room.trim().toLowerCase();
+        const creds = await derivePrivateRoomCredentials(state.roomCode);
+        state.privateRoomId = creds.roomId;
+        state.privateRoomPassword = creds.password;
         state.cameraJoined = false;
 
+        document.body.classList.add("h-dvh", "overflow-hidden");
         el.joinScreen.classList.add("hidden");
         el.appHeader.classList.remove("hidden");
         el.roomStage.classList.remove("hidden");
@@ -509,6 +552,110 @@
         el.btnRecord.disabled = true;
       }
 
+      let slideCropTimer = null;
+      const slideCropCanvas = document.createElement("canvas");
+      const slideCropCtx = slideCropCanvas.getContext("2d", { willReadFrequently: true });
+
+      function resetSlideCrop() {
+        el.slideStageVideo.style.transform = "";
+      }
+
+      function updateSlideAutoCrop() {
+        const video = el.slideStageVideo;
+        const stage = el.slideStage;
+        if (!slideCropCtx || stage.classList.contains("hidden") || !video.videoWidth || !video.videoHeight) {
+          return;
+        }
+        const cw = stage.clientWidth;
+        const ch = stage.clientHeight;
+        if (!cw || !ch) return;
+
+        const sw = 160;
+        const sh = 90;
+        if (slideCropCanvas.width !== sw) slideCropCanvas.width = sw;
+        if (slideCropCanvas.height !== sh) slideCropCanvas.height = sh;
+
+        try {
+          slideCropCtx.drawImage(video, 0, 0, sw, sh);
+          const data = slideCropCtx.getImageData(0, 0, sw, sh).data;
+
+          const isDarkPixel = (x, y) => {
+            const idx = (y * sw + x) * 4;
+            return data[idx] < 16 && data[idx + 1] < 16 && data[idx + 2] < 16;
+          };
+
+          const rowIsBlack = (y) => {
+            let dark = 0;
+            for (let x = 0; x < sw; x++) if (isDarkPixel(x, y)) dark++;
+            return dark / sw >= 0.985;
+          };
+
+          const colIsBlack = (x, yStart, yEnd) => {
+            let dark = 0;
+            const total = Math.max(1, yEnd - yStart + 1);
+            for (let y = yStart; y <= yEnd; y++) if (isDarkPixel(x, y)) dark++;
+            return dark / total >= 0.985;
+          };
+
+          let topRow = 0;
+          while (topRow < Math.floor(sh * 0.35) && rowIsBlack(topRow)) topRow++;
+          let bottomRow = sh - 1;
+          while (bottomRow > Math.ceil(sh * 0.65) && rowIsBlack(bottomRow)) bottomRow--;
+          let leftCol = 0;
+          while (leftCol < Math.floor(sw * 0.35) && colIsBlack(leftCol, topRow, bottomRow)) leftCol++;
+          let rightCol = sw - 1;
+          while (rightCol > Math.ceil(sw * 0.65) && colIsBlack(rightCol, topRow, bottomRow)) rightCol--;
+
+          const pad = 0.008;
+          const left = Math.max(0, leftCol / sw - pad);
+          const right = Math.min(1, (rightCol + 1) / sw + pad);
+          const top = Math.max(0, topRow / sh - pad);
+          const bottom = Math.min(1, (bottomRow + 1) / sh + pad);
+
+          const contentW = right - left;
+          const contentH = bottom - top;
+
+          // Skip if frame looks blank/all-black or has negligible black borders
+          if (contentW < 0.45 || contentH < 0.45 || (contentW > 0.97 && contentH > 0.97)) {
+            resetSlideCrop();
+            return;
+          }
+
+          const vw = video.videoWidth;
+          const vh = video.videoHeight;
+          const baseScale = Math.min(cw / vw, ch / vh);
+          const renderedW = vw * baseScale;
+          const renderedH = vh * baseScale;
+
+          const scaleX = cw / (renderedW * contentW);
+          const scaleY = ch / (renderedH * contentH);
+          const scale = Math.max(1, Math.min(scaleX, scaleY, 2.2));
+
+          const cx = (left + right) / 2;
+          const cy = (top + bottom) / 2;
+          const dxPx = (0.5 - cx) * renderedW;
+          const dyPx = (0.5 - cy) * renderedH;
+
+          video.style.transform = `scale(${scale.toFixed(4)}) translate(${dxPx.toFixed(1)}px, ${dyPx.toFixed(1)}px)`;
+        } catch (_) {
+          resetSlideCrop();
+        }
+      }
+
+      function startSlideAutoCrop() {
+        stopSlideAutoCrop();
+        slideCropTimer = setInterval(updateSlideAutoCrop, 1200);
+        setTimeout(updateSlideAutoCrop, 350);
+      }
+
+      function stopSlideAutoCrop() {
+        if (slideCropTimer) {
+          clearInterval(slideCropTimer);
+          slideCropTimer = null;
+        }
+        resetSlideCrop();
+      }
+
       function setPresentationLayout(active, mediaStream = null) {
         if (active) {
           if (mediaStream) {
@@ -516,8 +663,10 @@
             el.slideStageVideo.play().catch(() => {});
           }
           el.slideStage.classList.remove("hidden");
-          el.vdoFrame.className = "w-full h-36 sm:h-40 xl:h-44 shrink-0 border-t border-white/10 bg-black transition-all duration-300";
+          el.vdoFrame.className = "w-full h-32 sm:h-36 shrink-0 border-t border-white/10 bg-black transition-all duration-300";
+          startSlideAutoCrop();
         } else {
+          stopSlideAutoCrop();
           el.slideStage.classList.add("hidden");
           el.slideStageVideo.srcObject = null;
           el.vdoFrame.className = "w-full flex-1 min-h-0 border-0 bg-black transition-all duration-300";
@@ -538,9 +687,10 @@
         if (typeof window.VDONinjaSDK !== "function") return;
         await stopSlideListener();
 
-        const slideRoom = `${state.roomCode}__slides`;
+        const slideRoom = `${state.privateRoomId}s`;
         const viewer = new window.VDONinjaSDK({
           room: slideRoom,
+          password: state.privateRoomPassword,
           salt: "vdo.ninja"
         });
         state.slideViewerSdk = viewer;
@@ -599,7 +749,7 @@
 
         try {
           await viewer.connect();
-          await viewer.joinRoom({ room: slideRoom });
+          await viewer.joinRoom({ room: slideRoom, password: state.privateRoomPassword });
         } catch (_) {
           // Silently ignore if signaling is temporarily unreachable
         }
@@ -610,7 +760,8 @@
         state.cameraJoined = true;
 
         const vdoUrl = new URL("https://vdo.ninja/");
-        vdoUrl.searchParams.set("room", state.roomCode);
+        vdoUrl.searchParams.set("room", state.privateRoomId);
+        vdoUrl.searchParams.set("password", state.privateRoomPassword);
         vdoUrl.searchParams.set("label", state.studentName);
         vdoUrl.searchParams.set("webcam", "");
         vdoUrl.searchParams.set("autostart", "");
@@ -656,6 +807,7 @@
         el.roomBadge.classList.add("hidden");
         el.peerCountBadge.classList.add("hidden");
         el.appHeader.classList.add("hidden");
+        document.body.classList.remove("h-dvh", "overflow-hidden");
         el.joinScreen.classList.remove("hidden");
       }
 
@@ -783,7 +935,8 @@
 
       function openFallbackSlideModal() {
         const slideUrl = new URL("https://vdo.ninja/");
-        slideUrl.searchParams.set("room", state.roomCode);
+        slideUrl.searchParams.set("room", state.privateRoomId);
+        slideUrl.searchParams.set("password", state.privateRoomPassword);
         slideUrl.searchParams.set("screenshare2", "");
         slideUrl.searchParams.set("blind", "");
         slideUrl.searchParams.set("deaf", "");
@@ -838,16 +991,17 @@
           el.presentBtnText.textContent = "Connecting...";
 
           try {
-            const slideRoom = `${state.roomCode}__slides`;
+            const slideRoom = `${state.privateRoomId}s`;
             const streamId = "slides_" + Math.random().toString(36).slice(2, 10);
             state.slideStreamId = streamId;
 
             const sdk = new window.VDONinjaSDK({
               room: slideRoom,
+              password: state.privateRoomPassword,
               salt: "vdo.ninja"
             });
             await sdk.connect();
-            await sdk.joinRoom({ room: slideRoom });
+            await sdk.joinRoom({ room: slideRoom, password: state.privateRoomPassword });
             await sdk.publish(displayStream, { streamID: streamId, label: "" });
 
             state.slideSdk = sdk;
@@ -1385,6 +1539,9 @@
         state.hasUnsavedRecording = false;
         showToast("Backup copy downloading to your computer.");
       });
+
+      el.slideStageVideo.addEventListener("loadedmetadata", updateSlideAutoCrop);
+      window.addEventListener("resize", updateSlideAutoCrop);
 
       el.btnRetryUpload.addEventListener("click", () => {
         if (state.lastBlob) uploadToDrive(state.lastBlob, state.lastFilename, state.lastMimeType);
