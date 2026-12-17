@@ -62,16 +62,29 @@
       </div>
     </div>
 
-    <!-- Active Studio Controls -->
-    <div id="studioControls" class="hidden flex items-center gap-2.5 flex-wrap">
-      <button id="btnPresentSlides" type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+    <!-- 3-Button Sequence Controls -->
+    <div id="studioControls" class="hidden flex items-center gap-2 flex-wrap">
+      <button id="btnJoinCamera" type="button"
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        <span id="step1Num" class="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">1</span>
+        <i data-lucide="camera" class="w-4 h-4"></i>
+        <span id="joinCamBtnText">Join Room with Camera</span>
+      </button>
+
+      <span class="hidden md:inline text-white/30 text-xs">→</span>
+
+      <button id="btnPresentSlides" type="button" disabled
+        class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        <span class="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">2</span>
         <i data-lucide="presentation" class="w-4 h-4"></i>
         <span>Present Slides</span>
       </button>
 
-      <button id="btnRecord" type="button"
-        class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 px-4 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+      <span class="hidden md:inline text-white/30 text-xs">→</span>
+
+      <button id="btnRecord" type="button" disabled
+        class="inline-flex items-center gap-2 rounded-lg bg-rose-600 hover:bg-rose-500 active:bg-rose-700 disabled:opacity-40 disabled:cursor-not-allowed px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
+        <span id="step3Num" class="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">3</span>
         <span id="recDot" class="hidden h-2.5 w-2.5 rounded-full bg-white rec-dot"></span>
         <i id="recIcon" data-lucide="circle-dot" class="w-4 h-4"></i>
         <span id="recBtnText">Record</span>
@@ -79,7 +92,7 @@
       </button>
 
       <button id="btnLeave" type="button"
-        class="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
+        class="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/10 hover:bg-white/15 px-3 py-2 text-xs sm:text-sm font-medium text-slate-200 transition cursor-pointer">
         <i data-lucide="log-out" class="w-4 h-4"></i>
         <span class="hidden sm:inline">Leave</span>
       </button>
@@ -172,26 +185,27 @@
     </section>
 
     <!-- Embedded VDO.Ninja Room -->
-    <section id="roomStage" class="hidden flex-1 flex flex-col relative bg-black">
-      <!-- Clear Guided Workflow Bar -->
-      <div id="guidedStrip" class="bg-slate-950/90 border-b border-white/10 px-4 py-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5 text-xs">
-        <div id="guideStep1" class="inline-flex items-center gap-2 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-white font-medium">
-          <span class="h-4 w-4 rounded-full bg-emerald-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">1</span>
-          <span>Wait for everyone's cameras</span>
-        </div>
-        <span class="hidden sm:inline text-white/30">→</span>
-        <div id="guideStep2" class="inline-flex items-center gap-2 rounded-full bg-sky-500/15 border border-sky-400/30 px-3 py-1 text-sky-200 font-medium">
-          <span class="h-4 w-4 rounded-full bg-sky-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">2</span>
-          <span>One person clicks <strong>Present Slides</strong></span>
-        </div>
-        <span class="hidden sm:inline text-white/30">→</span>
-        <div id="guideStep3" class="inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-rose-200 font-medium">
-          <span class="h-4 w-4 rounded-full bg-rose-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">3</span>
-          <span>Another person clicks <strong>Record</strong></span>
+    <section id="roomStage" class="hidden flex-1 flex flex-col relative">
+      <!-- Clean Pre-Camera Ready Screen (replaces VDO.Ninja's chooser) -->
+      <div id="preJoinOverlay" class="flex-1 flex items-center justify-center p-6">
+        <div class="w-full max-w-md rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-2xl p-8 text-center shadow-2xl space-y-5">
+          <div class="mx-auto h-14 w-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/35 flex items-center justify-center">
+            <i data-lucide="camera" class="w-7 h-7 text-indigo-300"></i>
+          </div>
+          <div class="space-y-1.5">
+            <h3 class="text-xl font-bold text-white">Ready to join?</h3>
+            <p class="text-sm text-white/70">Turn on your camera and microphone to connect with your group.</p>
+          </div>
+          <button id="btnJoinCameraHero" type="button"
+            class="w-full rounded-xl bg-white hover:bg-white/90 active:scale-[0.99] py-3.5 px-5 text-sm font-semibold text-slate-950 transition shadow-lg cursor-pointer inline-flex items-center justify-center gap-2">
+            <i data-lucide="camera" class="w-4 h-4"></i>
+            <span>Join Room with Camera</span>
+          </button>
         </div>
       </div>
+
       <iframe id="vdoFrame"
-        class="w-full flex-1 border-0 min-h-[75vh]"
+        class="hidden w-full flex-1 border-0 min-h-[78vh] bg-black"
         allow="camera;microphone;fullscreen;display-capture;autoplay;"
         allowfullscreen>
       </iframe>
@@ -253,6 +267,7 @@
         studentName: "",
         roomCode: "",
         uploadUrl: "",
+        cameraJoined: false,
         isRecording: false,
         hasUnsavedRecording: false,
         peersCount: 1,
@@ -279,9 +294,12 @@
         roomBadge: document.getElementById("roomBadge"),
         roomBadgeText: document.getElementById("roomBadgeText"),
         peerCountBadge: document.getElementById("peerCountBadge"),
-        guideStep1: document.getElementById("guideStep1"),
-        guideStep2: document.getElementById("guideStep2"),
-        guideStep3: document.getElementById("guideStep3"),
+        preJoinOverlay: document.getElementById("preJoinOverlay"),
+        btnJoinCamera: document.getElementById("btnJoinCamera"),
+        btnJoinCameraHero: document.getElementById("btnJoinCameraHero"),
+        joinCamBtnText: document.getElementById("joinCamBtnText"),
+        step1Num: document.getElementById("step1Num"),
+        step3Num: document.getElementById("step3Num"),
         btnPresentSlides: document.getElementById("btnPresentSlides"),
         btnRecord: document.getElementById("btnRecord"),
         recDot: document.getElementById("recDot"),
@@ -325,18 +343,8 @@
       function enterRoom(name, room) {
         state.studentName = name.trim();
         state.roomCode = room.trim().toLowerCase();
+        state.cameraJoined = false;
 
-        const vdoUrl = new URL("https://vdo.ninja/");
-        vdoUrl.searchParams.set("room", state.roomCode);
-        vdoUrl.searchParams.set("label", state.studentName);
-        vdoUrl.searchParams.set("screensharebutton", "");
-        vdoUrl.searchParams.set("sstype", "2");
-        vdoUrl.searchParams.set("smallshare", "");
-        vdoUrl.searchParams.set("nomirror", "");
-        vdoUrl.searchParams.set("showlabels", "");
-        vdoUrl.searchParams.set("autostart", "");
-
-        el.vdoFrame.src = vdoUrl.toString();
         el.joinScreen.classList.add("hidden");
         el.appHeader.classList.remove("hidden");
         el.roomStage.classList.remove("hidden");
@@ -346,16 +354,55 @@
         el.peerCountBadge.classList.remove("hidden");
         state.peersCount = 1;
         el.peerCountBadge.textContent = "1 in room";
+
+        el.preJoinOverlay.classList.remove("hidden");
+        el.vdoFrame.classList.add("hidden");
+        el.vdoFrame.src = "about:blank";
+
+        el.btnJoinCamera.disabled = false;
+        el.btnJoinCamera.className = "inline-flex items-center gap-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 active:bg-indigo-700 px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer";
+        el.step1Num.textContent = "1";
+        el.joinCamBtnText.textContent = "Join Room with Camera";
+        el.btnPresentSlides.disabled = true;
+        el.btnRecord.disabled = true;
+      }
+
+      function startCameraInRoom() {
+        if (state.cameraJoined) return;
+        state.cameraJoined = true;
+
+        const vdoUrl = new URL("https://vdo.ninja/");
+        vdoUrl.searchParams.set("room", state.roomCode);
+        vdoUrl.searchParams.set("label", state.studentName);
+        vdoUrl.searchParams.set("webcam", "");
+        vdoUrl.searchParams.set("autostart", "");
+        vdoUrl.searchParams.set("screensharebutton", "");
+        vdoUrl.searchParams.set("sstype", "2");
+        vdoUrl.searchParams.set("smallshare", "");
+        vdoUrl.searchParams.set("nomirror", "");
+        vdoUrl.searchParams.set("showlabels", "");
+
+        el.vdoFrame.src = vdoUrl.toString();
+        el.preJoinOverlay.classList.add("hidden");
+        el.vdoFrame.classList.remove("hidden");
+
+        el.btnJoinCamera.disabled = true;
+        el.btnJoinCamera.className = "inline-flex items-center gap-2 rounded-lg bg-emerald-600/25 border border-emerald-400/40 px-3.5 py-2 text-xs sm:text-sm font-semibold text-emerald-200 cursor-default";
+        el.step1Num.textContent = "✓";
+        el.joinCamBtnText.textContent = "Camera Connected";
+        el.btnPresentSlides.disabled = false;
+        el.btnRecord.disabled = false;
       }
 
       function leaveRoom() {
         if (state.isRecording) stopRecording();
+        state.cameraJoined = false;
         el.vdoFrame.src = "about:blank";
+        el.vdoFrame.classList.add("hidden");
+        el.preJoinOverlay.classList.remove("hidden");
         el.roomStage.classList.add("hidden");
         el.studioControls.classList.add("hidden");
         el.roomBadge.classList.add("hidden");
-        el.guideStep2.className = "inline-flex items-center gap-2 rounded-full bg-sky-500/15 border border-sky-400/30 px-3 py-1 text-sky-200 font-medium";
-        el.guideStep3.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/15 border border-rose-400/30 px-3 py-1 text-rose-200 font-medium";
         el.peerCountBadge.classList.add("hidden");
         el.appHeader.classList.add("hidden");
         el.joinScreen.classList.remove("hidden");
@@ -376,11 +423,9 @@
       });
 
       function togglePresentSlides() {
-        if (!el.vdoFrame.contentWindow) return;
+        if (!state.cameraJoined || !el.vdoFrame.contentWindow) return;
         el.vdoFrame.contentWindow.postMessage({ function: "publishScreen" }, "*");
-        el.guideStep2.className = "inline-flex items-center gap-2 rounded-full bg-emerald-500/15 border border-emerald-400/35 px-3 py-1 text-emerald-200 font-medium";
-        el.guideStep3.className = "inline-flex items-center gap-2 rounded-full bg-rose-500/25 border border-rose-400/50 px-3 py-1 text-white font-semibold";
-        showToast("Pick your slides tab/window, then have another group member click Record.");
+        showToast("Select your slides tab or window to share with the room.");
       }
 
       function formatDuration(ms) {
@@ -501,23 +546,23 @@
       function setRecordingUI(recording) {
         state.isRecording = recording;
         if (recording) {
+          el.step3Num.classList.add("hidden");
           el.recDot.classList.remove("hidden");
           el.recIcon.classList.add("hidden");
           el.recBtnText.textContent = "Stop";
           el.recTimer.classList.remove("hidden");
           el.recTimer.textContent = "00:00";
           el.btnRecord.classList.replace("bg-rose-600", "bg-red-700");
-          el.guideStep3.innerHTML = '<span class="h-2.5 w-2.5 rounded-full bg-rose-400 rec-dot"></span><span><strong>Recording live!</strong> Click <strong>Stop</strong> when finished</span>';
           state.timerInterval = setInterval(() => {
             el.recTimer.textContent = formatDuration(Date.now() - state.startTime);
           }, 500);
         } else {
+          el.step3Num.classList.remove("hidden");
           el.recDot.classList.add("hidden");
           el.recIcon.classList.remove("hidden");
           el.recBtnText.textContent = "Record";
           el.recTimer.classList.add("hidden");
           el.btnRecord.classList.replace("bg-red-700", "bg-rose-600");
-          el.guideStep3.innerHTML = '<span class="h-4 w-4 rounded-full bg-rose-400 text-slate-950 flex items-center justify-center text-[10px] font-bold">3</span><span>Another person clicks <strong>Record</strong></span>';
         }
       }
 
@@ -655,6 +700,8 @@
         enterRoom(el.studentName.value, el.roomCode.value);
       });
 
+      el.btnJoinCamera.addEventListener("click", startCameraInRoom);
+      el.btnJoinCameraHero.addEventListener("click", startCameraInRoom);
       el.btnPresentSlides.addEventListener("click", togglePresentSlides);
       el.btnRecord.addEventListener("click", () => {
         if (state.isRecording) stopRecording();
