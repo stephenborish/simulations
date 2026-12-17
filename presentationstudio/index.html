@@ -76,6 +76,14 @@
         radial-gradient(circle at 75% 25%, rgba(234, 88, 12, 0.45), transparent 50%),
         #050a18;
     }
+    #stageViewport {
+      container-type: size;
+    }
+    .studio-stage-16x9 {
+      width: min(100cqw, calc(100cqh * 16 / 9));
+      height: min(100cqh, calc(100cqw * 9 / 16));
+      background: radial-gradient(circle at 20% 10%, #1d2842 0%, #141a28 55%, #0c1220 100%);
+    }
   </style>
 </head>
 <body class="aura-fallback text-slate-100 min-h-screen flex flex-col relative overflow-x-hidden">
@@ -245,18 +253,22 @@
         </div>
       </div>
 
-      <div id="captureArea" class="hidden flex-1 min-h-0 flex flex-col bg-black w-full overflow-hidden">
-        <!-- Large Presentation Stage (visible only while slides are being shared) -->
-        <div id="slideStage" class="hidden flex-1 min-h-0 w-full bg-black flex items-center justify-center relative overflow-hidden">
-          <video id="slideStageVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain bg-black transition-transform duration-300 ease-out origin-center"></video>
-        </div>
+      <div id="stageViewport" class="hidden flex-1 min-h-0 w-full flex items-center justify-center p-2 sm:p-3 overflow-hidden">
+        <div id="captureArea" class="studio-stage-16x9 flex flex-col p-2.5 sm:p-3 gap-2.5 rounded-2xl ring-1 ring-white/15 shadow-2xl overflow-hidden">
+          <!-- Studio-Framed 16:9 Presentation Stage (visible only while slides are being shared) -->
+          <div id="slideStage" class="hidden flex-1 min-h-0 w-full flex items-center justify-center relative overflow-hidden">
+            <div id="slideFrame" class="relative h-full max-w-full aspect-video rounded-xl overflow-hidden shadow-2xl ring-1 ring-white/15 bg-slate-950">
+              <video id="slideStageVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-contain transition-transform duration-300 ease-out origin-center"></video>
+            </div>
+          </div>
 
-        <!-- Student Cameras (full height normally; compact horizontal bottom strip when slides are live) -->
-        <iframe id="vdoFrame"
-          class="w-full flex-1 min-h-0 border-0 bg-black transition-all duration-300"
-          allow="camera;microphone;fullscreen;display-capture;autoplay;"
-          allowfullscreen>
-        </iframe>
+          <!-- Student Cameras (full 16:9 stage normally; proportional 20% bottom strip when slides are live) -->
+          <iframe id="vdoFrame"
+            class="w-full flex-1 min-h-0 rounded-xl border-0 ring-1 ring-white/10 bg-[#141a28] shadow-lg transition-all duration-300"
+            allow="camera;microphone;fullscreen;display-capture;autoplay;"
+            allowfullscreen>
+          </iframe>
+        </div>
       </div>
     </section>
 
@@ -412,8 +424,10 @@
         joinForm: document.getElementById("joinForm"),
         studentName: document.getElementById("studentName"),
         roomCode: document.getElementById("roomCode"),
+        stageViewport: document.getElementById("stageViewport"),
         captureArea: document.getElementById("captureArea"),
         slideStage: document.getElementById("slideStage"),
+        slideFrame: document.getElementById("slideFrame"),
         slideStageVideo: document.getElementById("slideStageVideo"),
         vdoFrame: document.getElementById("vdoFrame"),
         studioControls: document.getElementById("studioControls"),
@@ -540,7 +554,7 @@
         el.peerCountBadge.textContent = "1 in room";
 
         el.preJoinOverlay.classList.remove("hidden");
-        el.captureArea.classList.add("hidden");
+        el.stageViewport.classList.add("hidden");
         setPresentationLayout(false);
         el.vdoFrame.src = "about:blank";
 
@@ -562,8 +576,8 @@
 
       function updateSlideAutoCrop() {
         const video = el.slideStageVideo;
-        const stage = el.slideStage;
-        if (!slideCropCtx || stage.classList.contains("hidden") || !video.videoWidth || !video.videoHeight) {
+        const stage = el.slideFrame;
+        if (!slideCropCtx || el.slideStage.classList.contains("hidden") || !stage || !video.videoWidth || !video.videoHeight) {
           return;
         }
         const cw = stage.clientWidth;
@@ -663,13 +677,13 @@
             el.slideStageVideo.play().catch(() => {});
           }
           el.slideStage.classList.remove("hidden");
-          el.vdoFrame.className = "w-full h-32 sm:h-36 shrink-0 border-t border-white/10 bg-black transition-all duration-300";
+          el.vdoFrame.className = "w-full h-[20%] shrink-0 rounded-xl border-0 ring-1 ring-white/10 bg-[#141a28] shadow-lg transition-all duration-300";
           startSlideAutoCrop();
         } else {
           stopSlideAutoCrop();
           el.slideStage.classList.add("hidden");
           el.slideStageVideo.srcObject = null;
-          el.vdoFrame.className = "w-full flex-1 min-h-0 border-0 bg-black transition-all duration-300";
+          el.vdoFrame.className = "w-full flex-1 min-h-0 rounded-xl border-0 ring-1 ring-white/10 bg-[#141a28] shadow-lg transition-all duration-300";
         }
       }
 
@@ -773,11 +787,11 @@
         vdoUrl.searchParams.set("cleanish", "");
         vdoUrl.searchParams.set("hideheader", "");
         vdoUrl.searchParams.set("nofileshare", "");
-        vdoUrl.searchParams.set("base64css", btoa(encodeURIComponent(".video-label:empty{display:none!important;}")));
+        vdoUrl.searchParams.set("base64css", btoa(encodeURIComponent("html,body,#main{background:#141a28!important;}.video-label:empty{display:none!important;}")));
 
         el.vdoFrame.src = vdoUrl.toString();
         el.preJoinOverlay.classList.add("hidden");
-        el.captureArea.classList.remove("hidden");
+        el.stageViewport.classList.remove("hidden");
         setPresentationLayout(false);
 
         el.btnJoinCamera.disabled = true;
@@ -800,7 +814,7 @@
         state.recordedParticipantNames.clear();
         el.vdoFrame.src = "about:blank";
         setPresentationLayout(false);
-        el.captureArea.classList.add("hidden");
+        el.stageViewport.classList.add("hidden");
         el.preJoinOverlay.classList.remove("hidden");
         el.roomStage.classList.add("hidden");
         el.studioControls.classList.add("hidden");
@@ -1060,8 +1074,6 @@
         try {
           const displayStream = await navigator.mediaDevices.getDisplayMedia({
             video: {
-              width: { ideal: 1920 },
-              height: { ideal: 1080 },
               frameRate: { ideal: 30 }
             },
             audio: true,
