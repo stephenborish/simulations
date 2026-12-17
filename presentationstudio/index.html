@@ -77,7 +77,7 @@
         class="inline-flex items-center gap-2 rounded-lg bg-sky-600 hover:bg-sky-500 active:bg-sky-700 disabled:opacity-40 disabled:cursor-not-allowed px-3.5 py-2 text-xs sm:text-sm font-semibold text-white transition shadow-sm cursor-pointer">
         <span class="h-5 w-5 rounded-full bg-white/20 flex items-center justify-center text-[11px] font-bold">2</span>
         <i data-lucide="presentation" class="w-4 h-4"></i>
-        <span>Present Slides</span>
+        <span id="presentBtnText">Present Slides</span>
       </button>
 
       <span class="hidden md:inline text-white/30 text-xs">→</span>
@@ -97,8 +97,6 @@
         <span class="hidden sm:inline">Leave</span>
       </button>
     </div>
-
-
   </header>
 
   <!-- Main Content -->
@@ -186,7 +184,7 @@
 
     <!-- Embedded VDO.Ninja Room -->
     <section id="roomStage" class="hidden flex-1 flex flex-col relative">
-      <!-- Clean Pre-Camera Ready Screen (replaces VDO.Ninja's chooser) -->
+      <!-- Clean Pre-Camera Ready Screen -->
       <div id="preJoinOverlay" class="flex-1 flex items-center justify-center p-6">
         <div class="w-full max-w-md rounded-3xl border border-white/20 bg-slate-950/65 backdrop-blur-2xl p-8 text-center shadow-2xl space-y-5">
           <div class="mx-auto h-14 w-14 rounded-2xl bg-indigo-500/20 border border-indigo-400/35 flex items-center justify-center">
@@ -212,6 +210,26 @@
     </section>
 
   </main>
+
+  <!-- Separate Slide Share Modal (keeps presenter webcam 100% active) -->
+  <div id="slideShareModal" class="fixed inset-0 z-40 hidden bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-2xl border border-white/15 bg-slate-900 p-5 shadow-2xl space-y-3">
+      <div class="flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-white">Share Your Slides</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Click below to choose your slides tab or window. Your camera stays on.</p>
+        </div>
+        <button id="btnCloseSlideModal" type="button" class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="slideFrameHost" class="w-full h-56 rounded-xl overflow-hidden border border-slate-700 bg-slate-950"></div>
+      <div class="flex items-center justify-between text-xs text-slate-400">
+        <span>This popup closes automatically once your slides appear.</span>
+        <button id="btnHideSlideModal" type="button" class="text-sky-400 hover:text-sky-300 font-medium cursor-pointer">Hide</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Post-Recording Review & Google Drive Upload Modal -->
   <div id="reviewModal" class="fixed inset-0 z-40 hidden bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
@@ -268,6 +286,8 @@
         roomCode: "",
         uploadUrl: "",
         cameraJoined: false,
+        isPresentingSlides: false,
+        slideFrame: null,
         isRecording: false,
         hasUnsavedRecording: false,
         peersCount: 1,
@@ -301,6 +321,11 @@
         step1Num: document.getElementById("step1Num"),
         step3Num: document.getElementById("step3Num"),
         btnPresentSlides: document.getElementById("btnPresentSlides"),
+        presentBtnText: document.getElementById("presentBtnText"),
+        slideShareModal: document.getElementById("slideShareModal"),
+        slideFrameHost: document.getElementById("slideFrameHost"),
+        btnCloseSlideModal: document.getElementById("btnCloseSlideModal"),
+        btnHideSlideModal: document.getElementById("btnHideSlideModal"),
         btnRecord: document.getElementById("btnRecord"),
         recDot: document.getElementById("recDot"),
         recIcon: document.getElementById("recIcon"),
@@ -399,6 +424,7 @@
 
       function leaveRoom() {
         if (state.isRecording) stopRecording();
+        if (state.isPresentingSlides) stopSlideShare();
         state.cameraJoined = false;
         el.vdoFrame.src = "about:blank";
         el.vdoFrame.classList.add("hidden");
@@ -411,11 +437,21 @@
         el.joinScreen.classList.remove("hidden");
       }
 
-      // Listen for VDO.Ninja IFrame API events
       window.addEventListener("message", (event) => {
-        if (event.source !== el.vdoFrame.contentWindow) return;
         const data = event.data;
         if (!data || typeof data !== "object") return;
+
+        if (state.slideFrame && event.source === state.slideFrame.contentWindow) {
+          if (data.action === "push-connection" && data.value !== false) {
+            el.slideShareModal.classList.add("hidden");
+            showToast("Slides are live! Your camera remains visible.");
+          } else if (data.action === "push-connection" && data.value === false) {
+            stopSlideShare();
+          }
+          return;
+        }
+
+        if (event.source !== el.vdoFrame.contentWindow) return;
         if (data.action === "guest-connected") {
           state.peersCount += 1;
           el.peerCountBadge.textContent = `${state.peersCount} in room`;
@@ -425,10 +461,51 @@
         }
       });
 
+      function stopSlideShare() {
+        if (state.slideFrame) {
+          state.slideFrame.src = "about:blank";
+          state.slideFrame.remove();
+          state.slideFrame = null;
+        }
+        state.isPresentingSlides = false;
+        el.slideShareModal.classList.add("hidden");
+        el.presentBtnText.textContent = "Present Slides";
+        el.btnPresentSlides.classList.remove("bg-amber-600", "hover:bg-amber-500");
+        el.btnPresentSlides.classList.add("bg-sky-600", "hover:bg-sky-500");
+      }
+
       function togglePresentSlides() {
-        if (!state.cameraJoined || !el.vdoFrame.contentWindow) return;
-        el.vdoFrame.contentWindow.postMessage({ action: "togglescreenshare" }, "*");
-        showToast("Select your slides tab or window to share with the room.");
+        if (!state.cameraJoined) return;
+        if (state.isPresentingSlides) {
+          stopSlideShare();
+          showToast("Stopped sharing slides.");
+          return;
+        }
+
+        const slideUrl = new URL("https://vdo.ninja/");
+        slideUrl.searchParams.set("room", state.roomCode);
+        slideUrl.searchParams.set("label", `${state.studentName} (Slides)`);
+        slideUrl.searchParams.set("screenshare2", "");
+        slideUrl.searchParams.set("blind", "");
+        slideUrl.searchParams.set("deaf", "");
+        slideUrl.searchParams.set("noaudio", "");
+        slideUrl.searchParams.set("nomirror", "");
+        slideUrl.searchParams.set("cleanoutput", "");
+        slideUrl.searchParams.set("hideheader", "");
+
+        el.slideFrameHost.innerHTML = "";
+        const sf = document.createElement("iframe");
+        sf.className = "w-full h-full border-0";
+        sf.allow = "display-capture;autoplay;";
+        sf.src = slideUrl.toString();
+        el.slideFrameHost.appendChild(sf);
+
+        state.slideFrame = sf;
+        state.isPresentingSlides = true;
+        el.presentBtnText.textContent = "Stop Slides";
+        el.btnPresentSlides.classList.remove("bg-sky-600", "hover:bg-sky-500");
+        el.btnPresentSlides.classList.add("bg-amber-600", "hover:bg-amber-500");
+        el.slideShareModal.classList.remove("hidden");
       }
 
       function formatDuration(ms) {
@@ -460,15 +537,12 @@
           });
           state.activeStreams.push(displayStream);
 
-          // Crop out the website header & guided bar so only the video room is recorded (Chrome/Edge)
           const videoTrack = displayStream.getVideoTracks()[0];
           if (videoTrack && window.CropTarget && typeof videoTrack.cropTo === "function") {
             try {
               const cropTarget = await CropTarget.fromElement(el.vdoFrame);
               await videoTrack.cropTo(cropTarget);
-            } catch (_) {
-              // Gracefully keep full-tab capture if user selected another window/tab
-            }
+            } catch (_) {}
           }
 
           let micStream = null;
@@ -524,7 +598,6 @@
             finalizeRecording();
           };
 
-          // Stop cleanly if user clicks browser's native "Stop sharing" bar
           displayStream.getVideoTracks()[0].addEventListener("ended", () => {
             if (state.isRecording) stopRecording();
           });
@@ -608,7 +681,7 @@
 
         const totalBytes = blob.size;
         const totalMb = (totalBytes / (1024 * 1024)).toFixed(1);
-        const CHUNK_SIZE = 4 * 1024 * 1024; // 4 MB (exact multiple of 256 KB required by Drive API)
+        const CHUNK_SIZE = 4 * 1024 * 1024;
 
         let stage = "Step 1 (Apps Script)";
         try {
@@ -690,7 +763,6 @@
         }
       }
 
-      // Event Wiring
       document.querySelectorAll(".preset-btn").forEach((btn) => {
         btn.addEventListener("click", () => {
           el.roomCode.value = btn.getAttribute("data-room-preset") || "";
@@ -712,6 +784,8 @@
       });
       el.btnLeave.addEventListener("click", leaveRoom);
 
+      el.btnCloseSlideModal.addEventListener("click", stopSlideShare);
+      el.btnHideSlideModal.addEventListener("click", () => el.slideShareModal.classList.add("hidden"));
       el.btnCloseReview.addEventListener("click", () => el.reviewModal.classList.add("hidden"));
       el.btnDownloadVideo.addEventListener("click", () => {
         state.hasUnsavedRecording = false;
@@ -722,7 +796,6 @@
         if (state.lastBlob) uploadToDrive(state.lastBlob, state.lastFilename, state.lastMimeType);
       });
 
-      // Prevent accidental tab close/refresh during recording or before saving
       window.addEventListener("beforeunload", (e) => {
         if (state.isRecording || state.hasUnsavedRecording) {
           e.preventDefault();
