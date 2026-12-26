@@ -1,0 +1,2453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ClearPDF — Browser PDF Watermark Remover</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pako/2.1.0/pako.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-app: #f8fafc;
+      --bg-panel: #ffffff;
+      --border-subtle: #e2e8f0;
+      --accent: #4f46e5;
+      --accent-hover: #4338ca;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background-color: var(--bg-app);
+      color: #0f172a;
+      margin: 0;
+      overflow-x: hidden;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+
+    /* Checkerboard canvas stage */
+    .canvas-stage-bg {
+      background-color: #e2e8f0;
+      background-image:
+        linear-gradient(45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(-45deg, #cbd5e1 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, #cbd5e1 75%),
+        linear-gradient(-45deg, transparent 75%, #cbd5e1 75%);
+      background-size: 20px 20px;
+      background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+    }
+
+    /* Split slider container */
+    .compare-wrapper {
+      position: relative;
+      display: inline-block;
+      box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16);
+      border-radius: 4px;
+      overflow: hidden;
+      background: #ffffff;
+      user-select: none;
+    }
+    .compare-after-layer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+      pointer-events: none;
+    }
+    .compare-divider {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #4f46e5;
+      box-shadow: 0 0 8px rgba(79, 70, 229, 0.5);
+      cursor: ew-resize;
+      z-index: 20;
+    }
+    .compare-handle {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 34px;
+      height: 34px;
+      border-radius: 9999px;
+      background: #4f46e5;
+      color: #ffffff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.3);
+      border: 2px solid #ffffff;
+    }
+    .overlay-canvas {
+      position: absolute;
+      inset: 0;
+      z-index: 25;
+    }
+    .cursor-eyedropper { cursor: crosshair !important; }
+    .cursor-mask { cursor: crosshair !important; }
+
+    /* Range input styling */
+    input[type="range"] {
+      accent-color: #4f46e5;
+    }
+
+    /* Dropzone active state */
+    .drop-active {
+      border-color: #4f46e5 !important;
+      background-color: #eef2ff !important;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+          <i data-lucide="sparkles" class="w-4 h-4"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm sm:text-base font-bold tracking-tight text-slate-900 truncate leading-tight">ClearPDF</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block leading-tight">100% Client-Side PDF Watermark Remover</p>
+        </div>
+        <span class="hidden md:inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <i data-lucide="shield-check" class="w-3 h-3"></i>
+          Local Only · Zero Uploads
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button id="btn-upload-top" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 transition">
+          <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+          <span>Open PDF</span>
+        </button>
+        <button id="btn-download" type="button" disabled class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 disabled:opacity-45 disabled:cursor-not-allowed transition shadow-sm">
+          <i data-lucide="download" class="w-3.5 h-3.5"></i>
+          <span class="hidden sm:inline">Download Cleaned PDF</span>
+          <span class="sm:hidden">Download</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Hidden File Input -->
+  <input id="file-input" type="file" accept="application/pdf,.pdf" class="hidden" />
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm pointer-events-none"></div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto flex flex-col lg:flex-row">
+
+    <!-- Empty / Upload State (shown when no PDF loaded) -->
+    <section id="empty-state" class="flex-1 flex items-center justify-center p-6 sm:p-10">
+      <div class="w-full max-w-2xl">
+        <div id="dropzone" class="bg-white border-2 border-dashed border-slate-300 rounded-2xl p-8 sm:p-12 text-center transition hover:border-indigo-400 cursor-pointer shadow-sm">
+          <div class="w-14 h-14 mx-auto rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center mb-4">
+            <i data-lucide="file-up" class="w-7 h-7"></i>
+          </div>
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">Drop a PDF to remove watermarks</h2>
+          <p class="text-sm text-slate-600 max-w-md mx-auto mb-6">
+            Runs entirely in your browser. Supports both <strong>lossless structural removal</strong> (keeps text crisp &amp; selectable) and <strong>visual cleanup</strong> for scanned or flattened PDFs.
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-3">
+            <button id="btn-choose-file" type="button" class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm">
+              <i data-lucide="folder-open" class="w-4 h-4"></i>
+              Choose PDF File
+            </button>
+          </div>
+          <p class="text-xs text-slate-400 mt-4">Files never leave your device · Supports multi-page PDFs</p>
+        </div>
+
+        <!-- Instant Demo Samples -->
+        <div class="mt-6 bg-white border border-slate-200 rounded-2xl p-5 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <i data-lucide="flask-conical" class="w-4 h-4 text-indigo-600"></i>
+            <h3 class="text-sm font-semibold text-slate-800">Test immediately with a generated sample PDF</h3>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button id="btn-sample-vector" type="button" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-indigo-400 hover:bg-indigo-50/40 transition group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-semibold text-slate-900 group-hover:text-indigo-700">Vector &amp; Layer Watermarks</span>
+                <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Lossless</span>
+              </div>
+              <p class="text-xs text-slate-500">3-page report with diagonal "CONFIDENTIAL", semi-transparent stamp XObject, and watermark annotation.</p>
+            </button>
+            <button id="btn-sample-raster" type="button" class="text-left p-3.5 rounded-xl border border-slate-200 hover:border-amber-400 hover:bg-amber-50/40 transition group">
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-sm font-semibold text-slate-900 group-hover:text-amber-800">Flattened / Scanned PDF</span>
+                <span class="text-[10px] font-semibold uppercase px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Visual</span>
+              </div>
+              <p class="text-xs text-slate-500">2-page rasterized worksheet with baked-in gray watermark, red "DRAFT" stamp, and corner scanner footer.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active Editor Layout (hidden until PDF loaded) -->
+    <div id="editor-workspace" class="hidden flex-1 flex flex-col lg:flex-row w-full min-h-[calc(100vh-3.5rem)]">
+
+      <!-- Left Control Sidebar -->
+      <aside class="w-full lg:w-[370px] xl:w-[400px] bg-white border-b lg:border-b-0 lg:border-r border-slate-200 flex flex-col shrink-0 lg:max-h-[calc(100vh-3.5rem)] lg:overflow-y-auto">
+
+        <!-- File Summary Bar -->
+        <div class="p-4 border-b border-slate-200 bg-slate-50/70">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <i data-lucide="file-text" class="w-4 h-4 text-indigo-600 shrink-0"></i>
+                <h2 id="file-name-label" class="text-sm font-semibold text-slate-900 truncate">document.pdf</h2>
+              </div>
+              <p id="file-meta-label" class="text-xs text-slate-500 mt-0.5">0 pages · 0 KB</p>
+            </div>
+            <button id="btn-close-file" type="button" title="Close PDF" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/70 transition">
+              <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Removal Telemetry Pill -->
+          <div id="telemetry-bar" class="mt-3 px-3 py-2 rounded-lg bg-indigo-50 border border-indigo-100 text-xs text-indigo-800 flex items-center gap-2">
+            <i data-lucide="info" class="w-3.5 h-3.5 shrink-0 text-indigo-600"></i>
+            <span id="telemetry-text">Analyzing PDF structure…</span>
+          </div>
+        </div>
+
+        <!-- Mode Tabs -->
+        <div class="p-3 border-b border-slate-200">
+          <div class="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-xl">
+            <button id="tab-structural" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm">
+              <i data-lucide="layers" class="w-3.5 h-3.5"></i>
+              Structural (Lossless)
+            </button>
+            <button id="tab-visual" type="button" class="flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900">
+              <i data-lucide="wand-2" class="w-3.5 h-3.5"></i>
+              Visual Cleanup
+            </button>
+          </div>
+          <p id="mode-description" class="text-[11px] text-slate-500 mt-2 px-1 leading-relaxed">
+            Directly removes watermark objects, layers, annotations, and text streams while preserving crisp vector text.
+          </p>
+        </div>
+
+        <!-- PANEL 1: STRUCTURAL (LOSSLESS) CONTROLS -->
+        <div id="panel-structural" class="p-4 space-y-5 flex-1">
+
+          <!-- Quick Auto-Clean Preset -->
+          <div class="flex items-center justify-between gap-2 pb-3 border-b border-slate-100">
+            <div>
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Auto-Detection Rules</h3>
+            </div>
+            <button id="btn-smart-preset" type="button" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 inline-flex items-center gap-1">
+              <i data-lucide="zap" class="w-3.5 h-3.5"></i>
+              Smart Auto-Select
+            </button>
+          </div>
+
+          <!-- Structural Checkboxes -->
+          <div class="space-y-2.5">
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input id="chk-annotations" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-800">Watermark Annotations &amp; Stamps</span>
+                  <span id="badge-annots" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">0</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Strips PDF <code class="text-[10px]">/Watermark</code>, <code class="text-[10px]">/Stamp</code>, and <code class="text-[10px]">/Artifact</code> blocks.</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input id="chk-ocg" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-800">Watermark Layers (OCG)</span>
+                  <span id="badge-ocg" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">0</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Removes Optional Content layers labeled watermark, draft, or background.</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input id="chk-rotated" type="checkbox" checked class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-800">Diagonal / Rotated Text</span>
+                  <span id="badge-rotated" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">0</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Removes text blocks rotated at an angle (e.g., 30°–60° diagonal overlays).</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input id="chk-transparent" type="checkbox" class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-xs font-semibold text-slate-800">Semi-Transparent Graphics</span>
+                  <span id="badge-transparent" class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">0</span>
+                </div>
+                <p class="text-[11px] text-slate-500 mt-0.5">Strips graphics states with opacity &lt; 65% (common for ghosted watermarks).</p>
+              </div>
+            </label>
+
+            <label class="flex items-start gap-2.5 p-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 cursor-pointer transition">
+              <input id="chk-lightgray-text" type="checkbox" class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+              <div class="min-w-0 flex-1">
+                <span class="text-xs font-semibold text-slate-800">Light-Gray Overlay Text</span>
+                <p class="text-[11px] text-slate-500 mt-0.5">Removes text drawn in very light gray (&gt; 72% brightness).</p>
+              </div>
+            </label>
+          </div>
+
+          <!-- Target Text Keywords -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <label for="input-keywords" class="text-xs font-bold uppercase tracking-wider text-slate-500">Remove Specific Text</label>
+              <label class="inline-flex items-center gap-1.5 text-[11px] text-slate-600 cursor-pointer">
+                <input id="chk-regex" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+                Regex
+              </label>
+            </div>
+            <textarea id="input-keywords" rows="2" placeholder="e.g. DRAFT, CONFIDENTIAL, SAMPLE, CamScanner" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"></textarea>
+            <p class="text-[11px] text-slate-400">Comma or newline separated. Matches text blocks inside pages &amp; Form XObjects.</p>
+          </div>
+
+          <!-- Detected XObjects / Repeated Elements Inspector -->
+          <div class="space-y-2 pt-2 border-t border-slate-100">
+            <div class="flex items-center justify-between">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500">Detected Objects &amp; Images</h3>
+              <span id="xobject-count-label" class="text-[11px] text-slate-400">0 found</span>
+            </div>
+            <p class="text-[11px] text-slate-500">Toggle off repeated Form XObjects, logos, or stamp images embedded across pages.</p>
+            <div id="xobject-list" class="space-y-1.5 max-h-56 overflow-y-auto pr-1">
+              <div class="text-xs text-slate-400 italic py-3 text-center bg-slate-50 rounded-xl border border-slate-100">
+                No XObjects detected in this PDF.
+              </div>
+            </div>
+          </div>
+
+          <!-- Apply Structural Action -->
+          <div class="pt-2 sticky bottom-0 bg-white pb-2 border-t border-slate-100">
+            <button id="btn-apply-structural" type="button" class="w-full py-2.5 px-4 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-700 transition shadow-sm flex items-center justify-center gap-2">
+              <i data-lucide="play" class="w-4 h-4"></i>
+              Apply Structural Removal
+            </button>
+          </div>
+        </div>
+
+        <!-- PANEL 2: VISUAL / RASTER CLEANUP CONTROLS -->
+        <div id="panel-visual" class="hidden p-4 space-y-5 flex-1">
+          <div class="p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+            <strong>Best for scanned or flattened PDFs</strong> where the watermark is baked into the page image. Also stacks on top of your Structural Cleanup results.
+          </div>
+
+          <!-- Light Watermark Luminance Lift -->
+          <div class="space-y-2.5 pb-3 border-b border-slate-100">
+            <div class="flex items-center justify-between">
+              <label class="inline-flex items-center gap-2 cursor-pointer">
+                <input id="chk-luma-lift" type="checkbox" class="rounded border-slate-300 text-indigo-600" />
+                <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Light Watermark Eraser</span>
+              </label>
+              <span id="val-luma-threshold" class="text-xs font-mono font-semibold text-indigo-700">205</span>
+            </div>
+            <input id="range-luma-threshold" type="range" min="130" max="250" value="205" class="w-full" />
+            <p class="text-[11px] text-slate-500">Turns light-gray or faint background pixels brighter than this threshold to pure white while keeping dark text intact.</p>
+
+            <label class="inline-flex items-center gap-2 text-xs text-slate-600 cursor-pointer pt-1">
+              <input id="chk-preserve-color" type="checkbox" checked class="rounded border-slate-300 text-indigo-600" />
+              Preserve saturated colors (diagrams/highlights)
+            </label>
+          </div>
+
+          <!-- Eyedropper Targeted Color Removal -->
+          <div class="space-y-2.5 pb-3 border-b border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Remove Specific Colors</span>
+              <button id="btn-eyedropper" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="pipette" class="w-3.5 h-3.5"></i>
+                <span>Pick on Page</span>
+              </button>
+            </div>
+            <p class="text-[11px] text-slate-500">Click "Pick on Page" then click a colored stamp or watermark on the preview to erase matching pixels.</p>
+
+            <div class="flex items-center justify-between text-xs pt-1">
+              <span class="text-slate-600">Color Tolerance</span>
+              <span id="val-color-tolerance" class="font-mono font-semibold text-indigo-700">38</span>
+            </div>
+            <input id="range-color-tolerance" type="range" min="8" max="110" value="38" class="w-full" />
+
+            <div id="picked-colors-list" class="flex flex-wrap gap-1.5 pt-1">
+              <span class="text-[11px] text-slate-400 italic">No colors picked yet.</span>
+            </div>
+          </div>
+
+          <!-- Interactive Region Whiteout Masks -->
+          <div class="space-y-2.5 pb-3 border-b border-slate-100">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-700">Region Whiteout Masks</span>
+              <button id="btn-draw-mask" type="button" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-300 text-slate-700 hover:bg-slate-50 transition">
+                <i data-lucide="square-dashed" class="w-3.5 h-3.5"></i>
+                <span>Draw Mask</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-600">
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="mask-scope" value="all" checked class="text-indigo-600" />
+                Apply to all pages
+              </label>
+              <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                <input type="radio" name="mask-scope" value="current" class="text-indigo-600" />
+                Current page only
+              </label>
+            </div>
+            <div id="mask-list" class="space-y-1.5 max-h-32 overflow-y-auto">
+              <span class="text-[11px] text-slate-400 italic">Drag on the preview to mask out footers, stamps, or logos.</span>
+            </div>
+          </div>
+
+          <!-- Export Quality -->
+          <div class="space-y-2">
+            <label for="select-dpi" class="text-xs font-bold uppercase tracking-wider text-slate-500">Export Resolution</label>
+            <select id="select-dpi" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs font-medium text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500">
+              <option value="1.5">Standard (150 DPI — Fast &amp; Compact)</option>
+              <option value="2.0" selected>High Quality (200 DPI — Recommended)</option>
+              <option value="2.75">Print Quality (275 DPI — Crisp Text)</option>
+            </select>
+          </div>
+
+          <div class="pt-2 sticky bottom-0 bg-white pb-2 border-t border-slate-100">
+            <button id="btn-reset-visual" type="button" class="w-full py-2 px-4 rounded-xl text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 transition">
+              Reset Visual Filters &amp; Masks
+            </button>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Right Preview Stage -->
+      <section class="flex-1 flex flex-col min-w-0 bg-slate-100">
+
+        <!-- Preview Toolbar -->
+        <div class="bg-white border-b border-slate-200 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+          <!-- Page Navigation -->
+          <div class="flex items-center gap-1.5">
+            <button id="btn-prev-page" type="button" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition" title="Previous Page">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <span class="text-xs font-medium text-slate-700 px-2">
+              Page <strong id="current-page-num">1</strong> of <span id="total-pages-num">1</span>
+            </span>
+            <button id="btn-next-page" type="button" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 disabled:opacity-40 transition" title="Next Page">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- View Mode Toggle -->
+          <div class="flex items-center bg-slate-100 p-0.5 rounded-lg text-xs font-medium">
+            <button id="view-split" type="button" class="px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition">Split Compare</button>
+            <button id="view-after" type="button" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Cleaned</button>
+            <button id="view-before" type="button" class="px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition">Original</button>
+          </div>
+
+          <!-- Zoom Controls -->
+          <div class="flex items-center gap-1">
+            <button id="btn-zoom-out" type="button" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition" title="Zoom Out">
+              <i data-lucide="zoom-out" class="w-4 h-4"></i>
+            </button>
+            <span id="zoom-label" class="text-xs font-mono font-medium text-slate-700 w-12 text-center">100%</span>
+            <button id="btn-zoom-in" type="button" class="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-50 transition" title="Zoom In">
+              <i data-lucide="zoom-in" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Active Tool Banner (shown when Eyedropper or Mask Drawing is active) -->
+        <div id="tool-banner" class="hidden bg-indigo-600 text-white px-4 py-2 text-xs font-medium flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <i data-lucide="crosshair" class="w-4 h-4 shrink-0"></i>
+            <span id="tool-banner-text">Click on the watermark color in the preview below to sample and remove it.</span>
+          </div>
+          <button id="btn-cancel-tool" type="button" class="px-2.5 py-1 rounded bg-white/20 hover:bg-white/30 text-white font-semibold transition">Done</button>
+        </div>
+
+        <!-- Canvas Viewport -->
+        <div id="preview-scroll-container" class="flex-1 canvas-stage-bg overflow-auto p-4 sm:p-8 flex items-start justify-center relative">
+
+          <!-- Loading Overlay -->
+          <div id="loading-overlay" class="hidden fixed lg:absolute inset-0 bg-slate-900/25 backdrop-blur-[1px] z-40 flex items-center justify-center">
+            <div class="bg-white rounded-2xl shadow-xl px-6 py-4 flex items-center gap-3">
+              <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+              <span id="loading-text" class="text-sm font-semibold text-slate-800">Processing PDF…</span>
+            </div>
+          </div>
+
+          <!-- Compare Wrapper -->
+          <div id="compare-wrapper" class="compare-wrapper">
+            <!-- Base (Before / Original) Canvas -->
+            <canvas id="canvas-before" class="block"></canvas>
+
+            <!-- After (Cleaned) Layer Clipped by Split Slider -->
+            <div id="compare-after-layer" class="compare-after-layer">
+              <canvas id="canvas-after" class="block"></canvas>
+            </div>
+
+            <!-- Interactive Overlay Canvas (for drawing region masks & eyedropper cursor) -->
+            <canvas id="canvas-overlay" class="overlay-canvas pointer-events-none"></canvas>
+
+            <!-- Split Divider -->
+            <div id="compare-divider" class="compare-divider" style="left: 50%;">
+              <div class="compare-handle" title="Drag to compare Original vs. Cleaned">
+                <i data-lucide="chevrons-left-right" class="w-4 h-4"></i>
+              </div>
+            </div>
+
+            <!-- Corner Labels -->
+            <span id="label-before" class="absolute top-3 left-3 z-10 px-2 py-0.5 rounded bg-slate-900/75 text-white text-[10px] font-semibold uppercase tracking-wide pointer-events-none">Original</span>
+            <span id="label-after" class="absolute top-3 right-3 z-10 px-2 py-0.5 rounded bg-indigo-600/90 text-white text-[10px] font-semibold uppercase tracking-wide pointer-events-none">Cleaned</span>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // PDF.js Worker Configuration & Resilient Loader
+      // =========================================================================
+      if (window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc =
+          'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+      }
+
+      let usePdfJsFallback = false;
+      async function loadPdfJsDoc(uint8Bytes) {
+        const copy1 = new Uint8Array(uint8Bytes);
+        if (!usePdfJsFallback) {
+          try {
+            return await pdfjsLib.getDocument({ data: copy1 }).promise;
+          } catch (err) {
+            console.warn('PDF.js worker failed, falling back to main-thread mode:', err);
+            usePdfJsFallback = true;
+          }
+        }
+        const copy2 = new Uint8Array(uint8Bytes);
+        return await pdfjsLib.getDocument({ data: copy2, disableWorker: true }).promise;
+      }
+
+      // =========================================================================
+      // Application State
+      // =========================================================================
+      const state = {
+        fileName: '',
+        originalBytes: null,     // Uint8Array
+        cleanedBytes: null,      // Uint8Array (structural output)
+        origPdfJs: null,         // PDFDocumentProxy
+        cleanPdfJs: null,        // PDFDocumentProxy
+        numPages: 0,
+        currentPage: 1,
+        zoom: 1.0,
+        activeTab: 'structural', // 'structural' | 'visual'
+        viewMode: 'split',       // 'split' | 'after' | 'before'
+        splitPercent: 50,
+
+        // Inspection results from PDF structure
+        analysis: {
+          annotCount: 0,
+          ocgCount: 0,
+          rotatedCount: 0,
+          transparentCount: 0,
+          xobjects: [],          // { id, name, subtype, pageCount, totalPages, isTransparent, sampleText, width, height, suspicious, remove }
+          ocgNames: []
+        },
+
+        // Structural removal stats
+        lastStats: {
+          annotsRemoved: 0,
+          ocgsRemoved: 0,
+          xobjectsRemoved: 0,
+          textBlocksRemoved: 0,
+          artifactsRemoved: 0,
+          transparentBlocksRemoved: 0
+        },
+
+        // Visual cleanup settings
+        visual: {
+          lumaEnabled: false,
+          lumaThreshold: 205,
+          preserveColor: true,
+          pickedColors: [],      // [{ id, r, g, b, hex }]
+          colorTolerance: 38,
+          masks: [],             // [{ id, x, y, w, h, page: null | number }] normalized 0..1
+          activeTool: null       // null | 'eyedropper' | 'mask'
+        },
+
+        // Internal drag state
+        isDraggingSplit: false,
+        isDrawingMask: false,
+        maskStart: null,
+        maskCurrent: null
+      };
+
+      // =========================================================================
+      // DOM References
+      // =========================================================================
+      const $ = (id) => document.getElementById(id);
+
+      const els = {
+        fileInput: $('file-input'),
+        emptyState: $('empty-state'),
+        editorWorkspace: $('editor-workspace'),
+        dropzone: $('dropzone'),
+        btnUploadTop: $('btn-upload-top'),
+        btnChooseFile: $('btn-choose-file'),
+        btnDownload: $('btn-download'),
+        btnCloseFile: $('btn-close-file'),
+        btnSampleVector: $('btn-sample-vector'),
+        btnSampleRaster: $('btn-sample-raster'),
+
+        fileNameLabel: $('file-name-label'),
+        fileMetaLabel: $('file-meta-label'),
+        telemetryBar: $('telemetry-bar'),
+        telemetryText: $('telemetry-text'),
+
+        tabStructural: $('tab-structural'),
+        tabVisual: $('tab-visual'),
+        modeDescription: $('mode-description'),
+        panelStructural: $('panel-structural'),
+        panelVisual: $('panel-visual'),
+
+        // Structural controls
+        btnSmartPreset: $('btn-smart-preset'),
+        chkAnnotations: $('chk-annotations'),
+        chkOcg: $('chk-ocg'),
+        chkRotated: $('chk-rotated'),
+        chkTransparent: $('chk-transparent'),
+        chkLightGrayText: $('chk-lightgray-text'),
+        badgeAnnots: $('badge-annots'),
+        badgeOcg: $('badge-ocg'),
+        badgeRotated: $('badge-rotated'),
+        badgeTransparent: $('badge-transparent'),
+        inputKeywords: $('input-keywords'),
+        chkRegex: $('chk-regex'),
+        xobjectCountLabel: $('xobject-count-label'),
+        xobjectList: $('xobject-list'),
+        btnApplyStructural: $('btn-apply-structural'),
+
+        // Visual controls
+        chkLumaLift: $('chk-luma-lift'),
+        rangeLumaThreshold: $('range-luma-threshold'),
+        valLumaThreshold: $('val-luma-threshold'),
+        chkPreserveColor: $('chk-preserve-color'),
+        btnEyedropper: $('btn-eyedropper'),
+        rangeColorTolerance: $('range-color-tolerance'),
+        valColorTolerance: $('val-color-tolerance'),
+        pickedColorsList: $('picked-colors-list'),
+        btnDrawMask: $('btn-draw-mask'),
+        maskList: $('mask-list'),
+        selectDpi: $('select-dpi'),
+        btnResetVisual: $('btn-reset-visual'),
+
+        // Preview toolbar
+        btnPrevPage: $('btn-prev-page'),
+        btnNextPage: $('btn-next-page'),
+        currentPageNum: $('current-page-num'),
+        totalPagesNum: $('total-pages-num'),
+        viewSplit: $('view-split'),
+        viewAfter: $('view-after'),
+        viewBefore: $('view-before'),
+        btnZoomOut: $('btn-zoom-out'),
+        btnZoomIn: $('btn-zoom-in'),
+        zoomLabel: $('zoom-label'),
+
+        toolBanner: $('tool-banner'),
+        toolBannerText: $('tool-banner-text'),
+        btnCancelTool: $('btn-cancel-tool'),
+
+        loadingOverlay: $('loading-overlay'),
+        loadingText: $('loading-text'),
+
+        compareWrapper: $('compare-wrapper'),
+        canvasBefore: $('canvas-before'),
+        canvasAfter: $('canvas-after'),
+        canvasOverlay: $('canvas-overlay'),
+        compareAfterLayer: $('compare-after-layer'),
+        compareDivider: $('compare-divider'),
+        labelBefore: $('label-before'),
+        labelAfter: $('label-after'),
+        toastContainer: $('toast-container')
+      };
+
+      // =========================================================================
+      // Utility Helpers
+      // =========================================================================
+      function showToast(message, type = 'info') {
+        const colors = {
+          info: 'bg-slate-900 text-white',
+          success: 'bg-emerald-700 text-white',
+          warning: 'bg-amber-600 text-white',
+          error: 'bg-rose-700 text-white'
+        };
+        const toast = document.createElement('div');
+        toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+        toast.textContent = message;
+        els.toastContainer.appendChild(toast);
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transform = 'translateY(6px)';
+          setTimeout(() => toast.remove(), 300);
+        }, 3400);
+      }
+
+      function setLoading(isLoading, text = 'Processing PDF…') {
+        els.loadingText.textContent = text;
+        els.loadingOverlay.classList.toggle('hidden', !isLoading);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return '0 B';
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      }
+
+      function latin1Decode(uint8) {
+        let out = '';
+        const chunkSize = 0x8000;
+        for (let i = 0; i < uint8.length; i += chunkSize) {
+          out += String.fromCharCode.apply(null, uint8.subarray(i, i + chunkSize));
+        }
+        return out;
+      }
+
+      function latin1Encode(str) {
+        const arr = new Uint8Array(str.length);
+        for (let i = 0; i < str.length; i++) {
+          arr[i] = str.charCodeAt(i) & 0xff;
+        }
+        return arr;
+      }
+
+      function rgbToHex(r, g, b) {
+        return '#' + [r, g, b].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase();
+      }
+
+      // =========================================================================
+      // PDF Stream Reading & Writing Helpers (pdf-lib + pako)
+      // =========================================================================
+      function getStreamFilterNames(streamDict, context) {
+        const { PDFName, PDFArray } = PDFLib;
+        const filterObj = streamDict.lookup(PDFName.of('Filter'));
+        if (!filterObj) return [];
+        if (filterObj instanceof PDFName) return [filterObj.decodeText()];
+        if (filterObj instanceof PDFArray) {
+          const names = [];
+          for (let i = 0; i < filterObj.size(); i++) {
+            const item = context.lookup(filterObj.get(i));
+            if (item instanceof PDFName) names.push(item.decodeText());
+          }
+          return names;
+        }
+        return ['UNKNOWN'];
+      }
+
+      function decodePdfStreamText(rawStream, context) {
+        if (!rawStream || !rawStream.contents) return null;
+        const filters = getStreamFilterNames(rawStream.dict, context);
+        if (filters.length === 0) {
+          return { text: latin1Decode(rawStream.contents), compressed: false };
+        }
+        if (filters.length === 1 && filters[0] === 'FlateDecode') {
+          try {
+            const inflated = pako.inflate(rawStream.contents);
+            return { text: latin1Decode(inflated), compressed: true };
+          } catch (e) {
+            return null;
+          }
+        }
+        return null;
+      }
+
+      function buildReplacementStream(origStream, newText, context) {
+        const { PDFRawStream, PDFName, PDFNumber } = PDFLib;
+        const rawBytes = latin1Encode(newText);
+        const deflated = pako.deflate(rawBytes);
+        const newDict = origStream.dict.clone(context);
+        newDict.set(PDFName.of('Filter'), PDFName.of('FlateDecode'));
+        newDict.delete(PDFName.of('DecodeParms'));
+        newDict.set(PDFName.of('Length'), PDFNumber.of(deflated.length));
+        return PDFRawStream.of(newDict, deflated);
+      }
+
+      // Extract readable text from a PDF BT...ET block
+      function extractTextFromBTBlock(btBlock) {
+        let collected = '';
+
+        // 1. Literal strings (...) handling escaped parens
+        let i = 0;
+        while (i < btBlock.length) {
+          const ch = btBlock[i];
+          if (ch === '(') {
+            let depth = 1;
+            let str = '';
+            i++;
+            while (i < btBlock.length && depth > 0) {
+              const c = btBlock[i];
+              if (c === '\\' && i + 1 < btBlock.length) {
+                const next = btBlock[i + 1];
+                if (next === 'n') { str += '\n'; i += 2; continue; }
+                if (next === 'r') { str += '\r'; i += 2; continue; }
+                if (next === 't') { str += '\t'; i += 2; continue; }
+                if (next === '(' || next === ')' || next === '\\') { str += next; i += 2; continue; }
+                // Octal escape
+                if (/[0-7]/.test(next)) {
+                  const oct = btBlock.slice(i + 1, i + 4).match(/^[0-7]{1,3}/)[0];
+                  str += String.fromCharCode(parseInt(oct, 8));
+                  i += 1 + oct.length;
+                  continue;
+                }
+                str += next;
+                i += 2;
+                continue;
+              }
+              if (c === '(') depth++;
+              else if (c === ')') {
+                depth--;
+                if (depth === 0) { i++; break; }
+              }
+              str += c;
+              i++;
+            }
+            collected += str;
+          } else if (ch === '<' && btBlock[i + 1] !== '<') {
+            // Hex string <...>
+            const end = btBlock.indexOf('>', i + 1);
+            if (end !== -1) {
+              const hex = btBlock.slice(i + 1, end).replace(/\s+/g, '');
+              if (/^[0-9a-fA-F]+$/.test(hex)) {
+                let decoded = '';
+                // Check if UTF-16BE (starts with FEFF or every other byte is 00)
+                if (hex.length >= 4 && (hex.toUpperCase().startsWith('FEFF') || (hex.length % 4 === 0 && hex.slice(0, 2) === '00'))) {
+                  const startIdx = hex.toUpperCase().startsWith('FEFF') ? 4 : 0;
+                  for (let k = startIdx; k + 3 < hex.length; k += 4) {
+                    const code = parseInt(hex.slice(k, k + 4), 16);
+                    if (code >= 32 && code < 65535) decoded += String.fromCharCode(code);
+                  }
+                } else {
+                  for (let k = 0; k + 1 < hex.length; k += 2) {
+                    const code = parseInt(hex.slice(k, k + 2), 16);
+                    if (code >= 32 && code <= 126) decoded += String.fromCharCode(code);
+                  }
+                }
+                collected += decoded;
+              }
+              i = end + 1;
+            } else {
+              i++;
+            }
+          } else {
+            i++;
+          }
+        }
+        return collected.replace(/\s+/g, ' ').trim();
+      }
+
+      // Check if a PDF content chunk has a rotated matrix (Tm or cm with non-zero b or c)
+      function hasRotationMatrix(blockText) {
+        const matRegex = /(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(-?\d*\.?\d+)\s+(Tm|cm)\b/g;
+        let m;
+        while ((m = matRegex.exec(blockText)) !== null) {
+          const b = Math.abs(parseFloat(m[2]));
+          const c = Math.abs(parseFloat(m[3]));
+          if (b > 0.05 || c > 0.05) return true;
+        }
+        return false;
+      }
+
+      // Check if a BT block uses light gray fill color (> 0.72 luminance)
+      function hasLightGrayColor(blockText) {
+        // Grayscale: 0.85 g
+        const gMatches = [...blockText.matchAll(/(\d*\.?\d+)\s+[gG]\b/g)];
+        for (const m of gMatches) {
+          const v = parseFloat(m[1]);
+          if (v >= 0.72 && v < 0.995) return true;
+        }
+        // RGB: r g b rg
+        const rgbMatches = [...blockText.matchAll(/(\d*\.?\d+)\s+(\d*\.?\d+)\s+(\d*\.?\d+)\s+(?:rg|RG)\b/g)];
+        for (const m of rgbMatches) {
+          const r = parseFloat(m[1]), g = parseFloat(m[2]), b = parseFloat(m[3]);
+          const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+          if (luma >= 0.72 && luma < 0.995) return true;
+        }
+        return false;
+      }
+
+      // Find ExtGState names on a page/form with opacity < 0.65
+      function findTransparentGStates(resourcesDict, context) {
+        const { PDFName, PDFDict, PDFNumber } = PDFLib;
+        const result = new Set();
+        if (!resourcesDict) return result;
+        const extGState = resourcesDict.lookup(PDFName.of('ExtGState'));
+        if (!(extGState instanceof PDFDict)) return result;
+
+        for (const [key, valRef] of extGState.entries()) {
+          const gs = context.lookup(valRef);
+          if (!(gs instanceof PDFDict)) continue;
+          const ca = gs.lookup(PDFName.of('ca'));
+          const CA = gs.lookup(PDFName.of('CA'));
+          const caVal = ca instanceof PDFNumber ? ca.asNumber() : 1;
+          const CAVal = CA instanceof PDFNumber ? CA.asNumber() : 1;
+          if (caVal < 0.65 || CAVal < 0.65) {
+            result.add(key.decodeText());
+          }
+        }
+        return result;
+      }
+
+      // =========================================================================
+      // PDF Deep Structure Analyzer
+      // =========================================================================
+      async function analyzePdfStructure(pdfBytes) {
+        const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, PDFRef, PDFNumber } = PDFLib;
+        const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+        const context = pdfDoc.context;
+        const pages = pdfDoc.getPages();
+        const totalPages = pages.length;
+
+        let annotCount = 0;
+        let rotatedCount = 0;
+        let transparentCount = 0;
+        const ocgNames = [];
+
+        // 1. Inspect OCGs (Optional Content Groups)
+        const ocProps = pdfDoc.catalog.lookup(PDFName.of('OCProperties'));
+        if (ocProps instanceof PDFDict) {
+          const ocgs = ocProps.lookup(PDFName.of('OCGs'));
+          if (ocgs instanceof PDFArray) {
+            for (let i = 0; i < ocgs.size(); i++) {
+              const ocg = context.lookup(ocgs.get(i));
+              if (ocg instanceof PDFDict) {
+                const nameObj = ocg.lookup(PDFName.of('Name'));
+                const nameStr = nameObj && nameObj.decodeText ? nameObj.decodeText() : '';
+                if (/watermark|draft|background|stamp|confidential|sample/i.test(nameStr)) {
+                  ocgNames.push(nameStr);
+                }
+              }
+            }
+          }
+        }
+
+        // 2. Inspect Pages for Annotations, XObjects, Rotated Text, Transparent GStates
+        const xobjMap = new Map(); // key -> metadata
+
+        for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+          const page = pages[pIdx];
+          const pageDict = page.node;
+
+          // Annotations
+          const annots = pageDict.lookup(PDFName.of('Annots'));
+          if (annots instanceof PDFArray) {
+            for (let i = 0; i < annots.size(); i++) {
+              const annot = context.lookup(annots.get(i));
+              if (annot instanceof PDFDict) {
+                const subtype = annot.lookup(PDFName.of('Subtype'));
+                const stName = subtype && subtype.decodeText ? subtype.decodeText() : '';
+                if (stName === 'Watermark' || stName === 'Stamp') {
+                  annotCount++;
+                }
+              }
+            }
+          }
+
+          // Resources -> ExtGState & XObject
+          const resources = pageDict.lookup(PDFName.of('Resources'));
+          const pageTransGS = findTransparentGStates(resources, context);
+          if (pageTransGS.size > 0) transparentCount += pageTransGS.size;
+
+          if (resources instanceof PDFDict) {
+            const xobjs = resources.lookup(PDFName.of('XObject'));
+            if (xobjs instanceof PDFDict) {
+              for (const [nameKey, refOrObj] of xobjs.entries()) {
+                const xName = nameKey.decodeText();
+                const obj = context.lookup(refOrObj);
+                if (!(obj instanceof PDFRawStream)) continue;
+
+                const subtypeObj = obj.dict.lookup(PDFName.of('Subtype'));
+                const subtype = subtypeObj && subtypeObj.decodeText ? subtypeObj.decodeText() : 'Unknown';
+                const refKey = refOrObj instanceof PDFRef ? refOrObj.toString() : `${xName}_${subtype}_${obj.contents.length}`;
+
+                // Inspect Form XObject text & transparency
+                let sampleText = '';
+                let isTransparent = false;
+                let width = 0, height = 0;
+
+                if (subtype === 'Image') {
+                  const wObj = obj.dict.lookup(PDFName.of('Width'));
+                  const hObj = obj.dict.lookup(PDFName.of('Height'));
+                  width = wObj instanceof PDFNumber ? wObj.asNumber() : 0;
+                  height = hObj instanceof PDFNumber ? hObj.asNumber() : 0;
+                  if (obj.dict.lookup(PDFName.of('SMask'))) isTransparent = true;
+                } else if (subtype === 'Form') {
+                  const formRes = obj.dict.lookup(PDFName.of('Resources'));
+                  if (findTransparentGStates(formRes, context).size > 0) isTransparent = true;
+                  const decoded = decodePdfStreamText(obj, context);
+                  if (decoded) {
+                    const bts = decoded.text.match(/BT[\s\S]*?ET/g) || [];
+                    sampleText = bts.map(extractTextFromBTBlock).filter(Boolean).join(' ').slice(0, 60);
+                    if (hasRotationMatrix(decoded.text)) isTransparent = true;
+                  }
+                }
+
+                if (!xobjMap.has(refKey)) {
+                  xobjMap.set(refKey, {
+                    id: refKey,
+                    names: new Set([xName]),
+                    subtype,
+                    pages: new Set([pIdx + 1]),
+                    totalPages,
+                    isTransparent,
+                    sampleText,
+                    width,
+                    height,
+                    byteSize: obj.contents.length
+                  });
+                } else {
+                  const entry = xobjMap.get(refKey);
+                  entry.names.add(xName);
+                  entry.pages.add(pIdx + 1);
+                }
+              }
+            }
+          }
+
+          // Inspect Page Content Streams for rotated text & artifacts
+          const contents = pageDict.lookup(PDFName.of('Contents'));
+          const streamList = [];
+          if (contents instanceof PDFRawStream) streamList.push(contents);
+          else if (contents instanceof PDFArray) {
+            for (let i = 0; i < contents.size(); i++) {
+              const s = context.lookup(contents.get(i));
+              if (s instanceof PDFRawStream) streamList.push(s);
+            }
+          }
+
+          for (const st of streamList) {
+            const decoded = decodePdfStreamText(st, context);
+            if (!decoded) continue;
+            const txt = decoded.text;
+            // Count /Watermark artifact blocks
+            const artMatches = txt.match(/\/Artifact\s*<<[\s\S]*?\/(?:Watermark|Background)[\s\S]*?>>\s*BDC/g);
+            if (artMatches) annotCount += artMatches.length;
+
+            // Count rotated BT blocks
+            const btBlocks = txt.match(/BT[\s\S]*?ET/g) || [];
+            for (const bt of btBlocks) {
+              if (hasRotationMatrix(bt)) rotatedCount++;
+            }
+          }
+        }
+
+        // Convert xobjMap to sorted array with suspicion heuristics
+        const xobjects = Array.from(xobjMap.values()).map((x) => {
+          const pageCount = x.pages.size;
+          const namesArr = Array.from(x.names);
+          const nameLabel = namesArr[0];
+          const textSuspicious = /watermark|draft|confidential|sample|copy|scanner|trial|demo|eval/i.test(x.sampleText || '');
+          const nameSuspicious = /wm|watermark|stamp|bg|draft/i.test(nameLabel);
+          const repeatedAcrossAll = totalPages > 1 && pageCount === totalPages;
+          const isFullPageScan = x.subtype === 'Image' && x.width >= 900 && x.height >= 1100;
+          const suspicious = !isFullPageScan && (textSuspicious || nameSuspicious || (x.subtype === 'Form' && (x.isTransparent || repeatedAcrossAll)));
+
+          return {
+            id: x.id,
+            name: nameLabel,
+            allNames: namesArr,
+            subtype: x.subtype,
+            pageCount,
+            totalPages,
+            isTransparent: x.isTransparent,
+            sampleText: x.sampleText,
+            width: x.width,
+            height: x.height,
+            isFullPageScan,
+            suspicious,
+            remove: suspicious
+          };
+        });
+
+        // Sort suspicious first, then Form before Image, then by pageCount
+        xobjects.sort((a, b) => {
+          if (a.suspicious !== b.suspicious) return a.suspicious ? -1 : 1;
+          if (a.subtype !== b.subtype) return a.subtype === 'Form' ? -1 : 1;
+          return b.pageCount - a.pageCount;
+        });
+
+        return {
+          annotCount,
+          ocgCount: ocgNames.length,
+          ocgNames,
+          rotatedCount,
+          transparentCount,
+          xobjects
+        };
+      }
+
+      // =========================================================================
+      // Engine 1: Lossless Structural Watermark Removal (pdf-lib + pako)
+      // =========================================================================
+      async function runStructuralRemoval(pdfBytes) {
+        const { PDFDocument, PDFName, PDFDict, PDFArray, PDFRawStream, PDFRef } = PDFLib;
+        const pdfDoc = await PDFDocument.load(pdfBytes, { ignoreEncryption: true });
+        const context = pdfDoc.context;
+        const pages = pdfDoc.getPages();
+
+        const opts = {
+          removeAnnots: els.chkAnnotations.checked,
+          removeOcg: els.chkOcg.checked,
+          removeRotated: els.chkRotated.checked,
+          removeTransparent: els.chkTransparent.checked,
+          removeLightGray: els.chkLightGrayText.checked,
+          useRegex: els.chkRegex.checked,
+          keywordsRaw: els.inputKeywords.value.trim()
+        };
+
+        // Compile keyword matchers
+        const keywordPatterns = [];
+        if (opts.keywordsRaw) {
+          const parts = opts.keywordsRaw.split(/[\n,]+/).map((s) => s.trim()).filter(Boolean);
+          for (const part of parts) {
+            try {
+              if (opts.useRegex) {
+                keywordPatterns.push(new RegExp(part, 'i'));
+              } else {
+                const escaped = part.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+                keywordPatterns.push(new RegExp(escaped, 'i'));
+              }
+            } catch (e) {
+              // ignore invalid regex
+            }
+          }
+        }
+
+        const xobjNamesToRemove = new Set();
+        for (const xo of state.analysis.xobjects) {
+          if (xo.remove) {
+            xo.allNames.forEach((n) => xobjNamesToRemove.add(n));
+          }
+        }
+
+        const stats = {
+          annotsRemoved: 0,
+          ocgsRemoved: 0,
+          xobjectsRemoved: 0,
+          textBlocksRemoved: 0,
+          artifactsRemoved: 0,
+          transparentBlocksRemoved: 0
+        };
+
+        // 1. Remove Watermark OCGs from Catalog
+        const watermarkOcKeys = new Set();
+        if (opts.removeOcg) {
+          const ocProps = pdfDoc.catalog.lookup(PDFName.of('OCProperties'));
+          if (ocProps instanceof PDFDict) {
+            const ocgs = ocProps.lookup(PDFName.of('OCGs'));
+            if (ocgs instanceof PDFArray) {
+              for (let i = ocgs.size() - 1; i >= 0; i--) {
+                const ocg = context.lookup(ocgs.get(i));
+                if (ocg instanceof PDFDict) {
+                  const nameObj = ocg.lookup(PDFName.of('Name'));
+                  const nameStr = nameObj && nameObj.decodeText ? nameObj.decodeText() : '';
+                  if (/watermark|draft|background|stamp|confidential|sample/i.test(nameStr)) {
+                    watermarkOcKeys.add(nameStr);
+                    ocgs.remove(i);
+                    stats.ocgsRemoved++;
+                  }
+                }
+              }
+            }
+          }
+        }
+
+        // Helper to clean a content stream string
+        function cleanContentStream(streamText, pageTransGS, pageOcPropsMap) {
+          let modified = streamText;
+          let changed = false;
+
+          // A. Remove /Artifact << ... /Watermark or /Background ... >> BDC ... EMC
+          if (opts.removeAnnots) {
+            const before = modified;
+            modified = modified.replace(/\/Artifact\s*<<[\s\S]*?\/(?:Watermark|Background)[\s\S]*?>>\s*BDC[\s\S]*?EMC/g, () => {
+              stats.artifactsRemoved++;
+              return '';
+            });
+            if (modified !== before) changed = true;
+          }
+
+          // B. Remove /OC /PropName BDC ... EMC for watermark layers
+          if (opts.removeOcg && pageOcPropsMap.size > 0) {
+            for (const propName of pageOcPropsMap) {
+              const escaped = propName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              const re = new RegExp(`/OC\\s+/${escaped}\\s+BDC[\\s\\S]*?EMC`, 'g');
+              const before = modified;
+              modified = modified.replace(re, () => {
+                stats.ocgsRemoved++;
+                return '';
+              });
+              if (modified !== before) changed = true;
+            }
+          }
+
+          // C. Remove selected XObject invocations (/Name Do)
+          if (xobjNamesToRemove.size > 0) {
+            for (const xName of xobjNamesToRemove) {
+              const escaped = xName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+              const re = new RegExp(`/${escaped}\\s+Do\\b`, 'g');
+              const before = modified;
+              modified = modified.replace(re, () => {
+                stats.xobjectsRemoved++;
+                return '';
+              });
+              if (modified !== before) changed = true;
+            }
+          }
+
+          // D. Remove semi-transparent q ... /GS gs ... Q blocks
+          if (opts.removeTransparent && pageTransGS.size > 0) {
+            const gsNamesEscaped = Array.from(pageTransGS).map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+            const gsTestRe = new RegExp(`/(?:${gsNamesEscaped.join('|')})\\s+gs\\b`);
+
+            // Walk balanced q...Q blocks cleanly
+            const qBlockRe = /\bq\b([\s\S]*?)\bQ\b/g;
+            const before = modified;
+            modified = modified.replace(qBlockRe, (match, inner) => {
+              // Avoid eating nested q blocks
+              if (/\bq\b/.test(inner)) return match;
+              if (gsTestRe.test(inner)) {
+                stats.transparentBlocksRemoved++;
+                return '';
+              }
+              return match;
+            });
+            if (modified !== before) changed = true;
+          }
+
+          // E. Remove matching BT ... ET blocks (Keywords, Rotated, Light-Gray)
+          if (opts.removeRotated || opts.removeLightGray || keywordPatterns.length > 0) {
+            const before = modified;
+            modified = modified.replace(/\bBT\b[\s\S]*?\bET\b/g, (btBlock) => {
+              let shouldStrip = false;
+
+              if (opts.removeRotated && hasRotationMatrix(btBlock)) {
+                shouldStrip = true;
+              }
+              if (!shouldStrip && opts.removeLightGray && hasLightGrayColor(btBlock)) {
+                shouldStrip = true;
+              }
+              if (!shouldStrip && keywordPatterns.length > 0) {
+                const extracted = extractTextFromBTBlock(btBlock);
+                if (extracted) {
+                  for (const pat of keywordPatterns) {
+                    if (pat.test(extracted)) {
+                      shouldStrip = true;
+                      break;
+                    }
+                  }
+                }
+              }
+
+              if (shouldStrip) {
+                stats.textBlocksRemoved++;
+                return '';
+              }
+              return btBlock;
+            });
+            if (modified !== before) changed = true;
+
+            // Also handle rotated text where cm was placed immediately before BT inside a q...Q wrapper
+            if (opts.removeRotated) {
+              const beforeQ = modified;
+              modified = modified.replace(/\bq\b([\s\S]*?)\bQ\b/g, (match, inner) => {
+                if (/\bq\b/.test(inner)) return match;
+                if (/\bBT\b[\s\S]*?\bET\b/.test(inner) && hasRotationMatrix(inner)) {
+                  stats.textBlocksRemoved++;
+                  return '';
+                }
+                return match;
+              });
+              if (modified !== beforeQ) changed = true;
+            }
+          }
+
+          return { text: modified, changed };
+        }
+
+        // 2. Process every page
+        for (let pIdx = 0; pIdx < pages.length; pIdx++) {
+          const page = pages[pIdx];
+          const pageDict = page.node;
+
+          // Strip watermark/stamp annotations
+          if (opts.removeAnnots) {
+            const annots = pageDict.lookup(PDFName.of('Annots'));
+            if (annots instanceof PDFArray) {
+              for (let i = annots.size() - 1; i >= 0; i--) {
+                const annot = context.lookup(annots.get(i));
+                if (annot instanceof PDFDict) {
+                  const subtype = annot.lookup(PDFName.of('Subtype'));
+                  const stName = subtype && subtype.decodeText ? subtype.decodeText() : '';
+                  const contentsObj = annot.lookup(PDFName.of('Contents'));
+                  const cText = contentsObj && contentsObj.decodeText ? contentsObj.decodeText() : '';
+                  const kwMatch = keywordPatterns.some((pat) => pat.test(cText));
+                  if (stName === 'Watermark' || stName === 'Stamp' || kwMatch) {
+                    annots.remove(i);
+                    stats.annotsRemoved++;
+                  }
+                }
+              }
+            }
+          }
+
+          // Gather page transparent GStates & watermark OC properties
+          const resources = pageDict.lookup(PDFName.of('Resources'));
+          const pageTransGS = findTransparentGStates(resources, context);
+          const pageOcProps = new Set();
+
+          if (resources instanceof PDFDict && opts.removeOcg) {
+            const props = resources.lookup(PDFName.of('Properties'));
+            if (props instanceof PDFDict) {
+              for (const [k, vRef] of props.entries()) {
+                const ocg = context.lookup(vRef);
+                if (ocg instanceof PDFDict) {
+                  const nObj = ocg.lookup(PDFName.of('Name'));
+                  const nStr = nObj && nObj.decodeText ? nObj.decodeText() : '';
+                  if (/watermark|draft|background|stamp|confidential|sample/i.test(nStr)) {
+                    pageOcProps.add(k.decodeText());
+                  }
+                }
+              }
+            }
+          }
+
+          // Clean Page Content Streams
+          const contentsRef = pageDict.get(PDFName.of('Contents'));
+          const contentsObj = pageDict.lookup(PDFName.of('Contents'));
+
+          if (contentsObj instanceof PDFRawStream) {
+            const decoded = decodePdfStreamText(contentsObj, context);
+            if (decoded) {
+              const res = cleanContentStream(decoded.text, pageTransGS, pageOcProps);
+              if (res.changed) {
+                const rep = buildReplacementStream(contentsObj, res.text, context);
+                if (contentsRef instanceof PDFRef) {
+                  context.assign(contentsRef, rep);
+                } else {
+                  const newRef = context.register(rep);
+                  pageDict.set(PDFName.of('Contents'), newRef);
+                }
+              }
+            }
+          } else if (contentsObj instanceof PDFArray) {
+            for (let i = 0; i < contentsObj.size(); i++) {
+              const itemRef = contentsObj.get(i);
+              const streamObj = context.lookup(itemRef);
+              if (streamObj instanceof PDFRawStream) {
+                const decoded = decodePdfStreamText(streamObj, context);
+                if (decoded) {
+                  const res = cleanContentStream(decoded.text, pageTransGS, pageOcProps);
+                  if (res.changed) {
+                    const rep = buildReplacementStream(streamObj, res.text, context);
+                    if (itemRef instanceof PDFRef) {
+                      context.assign(itemRef, rep);
+                    } else {
+                      contentsObj.set(i, context.register(rep));
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          // Also clean text inside surviving Form XObjects if keyword matching is active
+          if (resources instanceof PDFDict && (keywordPatterns.length > 0 || opts.removeRotated)) {
+            const xobjs = resources.lookup(PDFName.of('XObject'));
+            if (xobjs instanceof PDFDict) {
+              for (const [k, vRef] of xobjs.entries()) {
+                const xName = k.decodeText();
+                if (xobjNamesToRemove.has(xName)) continue;
+                const obj = context.lookup(vRef);
+                if (!(obj instanceof PDFRawStream)) continue;
+                const st = obj.dict.lookup(PDFName.of('Subtype'));
+                if (!st || st.decodeText() !== 'Form') continue;
+
+                const decoded = decodePdfStreamText(obj, context);
+                if (!decoded) continue;
+                const formRes = obj.dict.lookup(PDFName.of('Resources'));
+                const formTrans = findTransparentGStates(formRes, context);
+                const res = cleanContentStream(decoded.text, formTrans, new Set());
+                if (res.changed && vRef instanceof PDFRef) {
+                  context.assign(vRef, buildReplacementStream(obj, res.text, context));
+                }
+              }
+            }
+          }
+        }
+
+        const outBytes = await pdfDoc.save();
+        return { bytes: outBytes, stats };
+      }
+
+      // =========================================================================
+      // Engine 2: Visual / Pixel Cleanup Filter (Applied to Canvas)
+      // =========================================================================
+      function hasActiveVisualFilters() {
+        const v = state.visual;
+        return v.lumaEnabled || v.pickedColors.length > 0 || v.masks.length > 0;
+      }
+
+      function applyVisualCleanupToCanvas(ctx, width, height, pageNumber) {
+        const v = state.visual;
+        if (!v.lumaEnabled && v.pickedColors.length === 0 && v.masks.length === 0) return;
+
+        // 1. Pixel-level luminance lift & targeted color removal
+        if (v.lumaEnabled || v.pickedColors.length > 0) {
+          const imgData = ctx.getImageData(0, 0, width, height);
+          const data = imgData.data;
+          const lumaThresh = v.lumaThreshold;
+          const preserveColor = v.preserveColor;
+          const tolSq = v.colorTolerance * v.colorTolerance * 3;
+          const colors = v.pickedColors;
+
+          for (let i = 0; i < data.length; i += 4) {
+            const r = data[i];
+            const g = data[i + 1];
+            const b = data[i + 2];
+
+            // Skip already pure white
+            if (r > 250 && g > 250 && b > 250) continue;
+
+            let erase = false;
+
+            // Light watermark lift
+            if (v.lumaEnabled) {
+              const luma = 0.299 * r + 0.587 * g + 0.114 * b;
+              if (luma >= lumaThresh) {
+                if (preserveColor) {
+                  const maxC = Math.max(r, g, b);
+                  const minC = Math.min(r, g, b);
+                  const sat = maxC === 0 ? 0 : (maxC - minC) / maxC;
+                  if (sat < 0.24) erase = true;
+                } else {
+                  erase = true;
+                }
+              }
+            }
+
+            // Picked colors removal
+            if (!erase && colors.length > 0) {
+              for (let c = 0; c < colors.length; c++) {
+                const dr = r - colors[c].r;
+                const dg = g - colors[c].g;
+                const db = b - colors[c].b;
+                if (dr * dr + dg * dg + db * db <= tolSq) {
+                  erase = true;
+                  break;
+                }
+              }
+            }
+
+            if (erase) {
+              data[i] = 255;
+              data[i + 1] = 255;
+              data[i + 2] = 255;
+            }
+          }
+          ctx.putImageData(imgData, 0, 0);
+        }
+
+        // 2. Region Whiteout Masks (always in device pixels regardless of DPR transform)
+        if (v.masks.length > 0) {
+          ctx.save();
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = '#ffffff';
+          for (const m of v.masks) {
+            if (m.page === null || m.page === pageNumber) {
+              ctx.fillRect(m.x * width, m.y * height, m.w * width, m.h * height);
+            }
+          }
+          ctx.restore();
+        }
+      }
+
+      // =========================================================================
+      // Rendering & Live Preview
+      // =========================================================================
+      async function renderCurrentPage() {
+        if (!state.origPdfJs || !state.cleanPdfJs) return;
+
+        const pageNum = state.currentPage;
+        const origPage = await state.origPdfJs.getPage(pageNum);
+        const cleanPage = await state.cleanPdfJs.getPage(pageNum);
+
+        // Compute scale so 100% fits cleanly on desktop/mobile
+        const baseViewport = origPage.getViewport({ scale: 1.0 });
+        const containerW = Math.max(300, els.compareWrapper.parentElement.clientWidth - 48);
+        const fitScale = Math.min(1.35, containerW / baseViewport.width);
+        const renderScale = Math.max(0.4, fitScale * state.zoom);
+
+        const viewport = origPage.getViewport({ scale: renderScale });
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        const w = Math.floor(viewport.width);
+        const h = Math.floor(viewport.height);
+
+        // Size canvases
+        [els.canvasBefore, els.canvasAfter, els.canvasOverlay].forEach((c) => {
+          c.width = Math.floor(w * dpr);
+          c.height = Math.floor(h * dpr);
+          c.style.width = w + 'px';
+          c.style.height = h + 'px';
+        });
+
+        const ctxBefore = els.canvasBefore.getContext('2d', { willReadFrequently: true });
+        const ctxAfter = els.canvasAfter.getContext('2d', { willReadFrequently: true });
+        ctxBefore.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctxAfter.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        await Promise.all([
+          origPage.render({ canvasContext: ctxBefore, viewport }).promise,
+          cleanPage.render({ canvasContext: ctxAfter, viewport }).promise
+        ]);
+
+        // Apply visual filters on top of cleaned canvas
+        if (hasActiveVisualFilters()) {
+          applyVisualCleanupToCanvas(ctxAfter, els.canvasAfter.width, els.canvasAfter.height, pageNum);
+        }
+
+        drawOverlayMasks();
+        updateCompareView();
+        updatePageNavUI();
+      }
+
+      function drawOverlayMasks() {
+        const ctx = els.canvasOverlay.getContext('2d');
+        const w = els.canvasOverlay.width;
+        const h = els.canvasOverlay.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Show subtle dashed outlines of existing masks when in Visual tab
+        if (state.activeTab === 'visual') {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(79, 70, 229, 0.75)';
+          ctx.fillStyle = 'rgba(79, 70, 229, 0.08)';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([6, 4]);
+          for (const m of state.visual.masks) {
+            if (m.page === null || m.page === state.currentPage) {
+              ctx.fillRect(m.x * w, m.y * h, m.w * w, m.h * h);
+              ctx.strokeRect(m.x * w, m.y * h, m.w * w, m.h * h);
+            }
+          }
+
+          // Active drawing rectangle
+          if (state.isDrawingMask && state.maskStart && state.maskCurrent) {
+            const x = Math.min(state.maskStart.x, state.maskCurrent.x) * w;
+            const y = Math.min(state.maskStart.y, state.maskCurrent.y) * h;
+            const rw = Math.abs(state.maskCurrent.x - state.maskStart.x) * w;
+            const rh = Math.abs(state.maskCurrent.y - state.maskStart.y) * h;
+            ctx.fillStyle = 'rgba(79, 70, 229, 0.18)';
+            ctx.strokeStyle = '#4f46e5';
+            ctx.setLineDash([]);
+            ctx.fillRect(x, y, rw, rh);
+            ctx.strokeRect(x, y, rw, rh);
+          }
+          ctx.restore();
+        }
+      }
+
+      function updateCompareView() {
+        const mode = state.viewMode;
+        if (mode === 'split') {
+          els.compareAfterLayer.style.display = 'block';
+          els.compareAfterLayer.style.clipPath = `inset(0 0 0 ${state.splitPercent}%)`;
+          els.compareDivider.style.display = 'block';
+          els.compareDivider.style.left = `${state.splitPercent}%`;
+          els.labelBefore.style.display = 'inline-block';
+          els.labelAfter.style.display = 'inline-block';
+        } else if (mode === 'after') {
+          els.compareAfterLayer.style.display = 'block';
+          els.compareAfterLayer.style.clipPath = 'inset(0 0 0 0)';
+          els.compareDivider.style.display = 'none';
+          els.labelBefore.style.display = 'none';
+          els.labelAfter.style.display = 'inline-block';
+        } else {
+          els.compareAfterLayer.style.display = 'none';
+          els.compareDivider.style.display = 'none';
+          els.labelBefore.style.display = 'inline-block';
+          els.labelAfter.style.display = 'none';
+        }
+
+        // Update toggle buttons
+        [
+          [els.viewSplit, 'split'],
+          [els.viewAfter, 'after'],
+          [els.viewBefore, 'before']
+        ].forEach(([btn, key]) => {
+          const active = mode === key;
+          btn.className = active
+            ? 'px-2.5 py-1 rounded-md bg-white text-indigo-700 shadow-sm transition'
+            : 'px-2.5 py-1 rounded-md text-slate-600 hover:text-slate-900 transition';
+        });
+      }
+
+      function updatePageNavUI() {
+        els.currentPageNum.textContent = String(state.currentPage);
+        els.totalPagesNum.textContent = String(state.numPages);
+        els.btnPrevPage.disabled = state.currentPage <= 1;
+        els.btnNextPage.disabled = state.currentPage >= state.numPages;
+        els.zoomLabel.textContent = Math.round(state.zoom * 100) + '%';
+      }
+
+      // =========================================================================
+      // Sidebar UI Rendering
+      // =========================================================================
+      function renderAnalysisUI() {
+        const a = state.analysis;
+        els.badgeAnnots.textContent = String(a.annotCount);
+        els.badgeOcg.textContent = String(a.ocgCount);
+        els.badgeRotated.textContent = String(a.rotatedCount);
+        els.badgeTransparent.textContent = String(a.transparentCount);
+
+        els.xobjectCountLabel.textContent = `${a.xobjects.length} found`;
+        els.xobjectList.innerHTML = '';
+
+        if (a.xobjects.length === 0) {
+          els.xobjectList.innerHTML =
+            '<div class="text-xs text-slate-400 italic py-3 text-center bg-slate-50 rounded-xl border border-slate-100">No XObjects or embedded images detected.</div>';
+          return;
+        }
+
+        a.xobjects.forEach((xo, idx) => {
+          const row = document.createElement('label');
+          row.className = `flex items-start gap-2.5 p-2.5 rounded-xl border cursor-pointer transition ${
+            xo.remove ? 'border-indigo-300 bg-indigo-50/50' : 'border-slate-200 hover:bg-slate-50'
+          }`;
+
+          const dimStr = xo.subtype === 'Image' && xo.width ? `${xo.width}×${xo.height}px` : 'Form Vector';
+          const textBadge = xo.sampleText
+            ? `<div class="text-[11px] text-slate-600 truncate mt-0.5 font-mono">"${xo.sampleText.replace(/</g, '&lt;')}"</div>`
+            : '';
+          const tagHtml = xo.suspicious
+            ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">Likely Watermark</span>'
+            : xo.isFullPageScan
+            ? '<span class="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">Full Page Scan</span>'
+            : '';
+
+          row.innerHTML = `
+            <input type="checkbox" data-xobj-idx="${idx}" ${xo.remove ? 'checked' : ''} class="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center flex-wrap gap-1.5">
+                <span class="text-xs font-semibold text-slate-800">/${xo.name}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${dimStr}</span>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${xo.pageCount}/${xo.totalPages} pg</span>
+                ${tagHtml}
+              </div>
+              ${textBadge}
+            </div>
+          `;
+
+          const cb = row.querySelector('input');
+          cb.addEventListener('change', () => {
+            xo.remove = cb.checked;
+            renderAnalysisUI();
+          });
+
+          els.xobjectList.appendChild(row);
+        });
+      }
+
+      function updateTelemetryUI() {
+        const s = state.lastStats;
+        const parts = [];
+        if (s.textBlocksRemoved) parts.push(`${s.textBlocksRemoved} text block${s.textBlocksRemoved > 1 ? 's' : ''}`);
+        if (s.xobjectsRemoved) parts.push(`${s.xobjectsRemoved} object${s.xobjectsRemoved > 1 ? 's' : ''}`);
+        if (s.annotsRemoved || s.artifactsRemoved) {
+          const totalA = s.annotsRemoved + s.artifactsRemoved;
+          parts.push(`${totalA} watermark stamp${totalA > 1 ? 's' : ''}`);
+        }
+        if (s.ocgsRemoved) parts.push(`${s.ocgsRemoved} layer${s.ocgsRemoved > 1 ? 's' : ''}`);
+        if (s.transparentBlocksRemoved) parts.push(`${s.transparentBlocksRemoved} translucent block${s.transparentBlocksRemoved > 1 ? 's' : ''}`);
+
+        const visParts = [];
+        if (state.visual.lumaEnabled) visParts.push(`luma > ${state.visual.lumaThreshold}`);
+        if (state.visual.pickedColors.length) visParts.push(`${state.visual.pickedColors.length} color filter${state.visual.pickedColors.length > 1 ? 's' : ''}`);
+        if (state.visual.masks.length) visParts.push(`${state.visual.masks.length} mask${state.visual.masks.length > 1 ? 's' : ''}`);
+
+        if (parts.length === 0 && visParts.length === 0) {
+          const hasScans = state.analysis.xobjects.some((x) => x.isFullPageScan);
+          els.telemetryText.textContent = hasScans
+            ? 'Scanned/flattened pages detected — try Visual Cleanup mode.'
+            : 'No watermarks removed yet. Adjust rules or enter keywords.';
+        } else {
+          const all = [];
+          if (parts.length) all.push('Removed ' + parts.join(', '));
+          if (visParts.length) all.push('Visual: ' + visParts.join(', '));
+          els.telemetryText.textContent = all.join(' · ');
+        }
+      }
+
+      function renderPickedColorsUI() {
+        els.pickedColorsList.innerHTML = '';
+        if (state.visual.pickedColors.length === 0) {
+          els.pickedColorsList.innerHTML = '<span class="text-[11px] text-slate-400 italic">No colors picked yet.</span>';
+          return;
+        }
+        state.visual.pickedColors.forEach((c) => {
+          const chip = document.createElement('span');
+          chip.className = 'inline-flex items-center gap-1.5 pl-1.5 pr-2 py-1 rounded-full bg-slate-100 border border-slate-200 text-[11px] font-mono text-slate-700';
+          chip.innerHTML = `
+            <span class="w-3.5 h-3.5 rounded-full border border-slate-300 shrink-0" style="background:${c.hex}"></span>
+            <span>${c.hex}</span>
+            <button type="button" data-del-color="${c.id}" class="text-slate-400 hover:text-rose-600 ml-0.5">&times;</button>
+          `;
+          chip.querySelector('button').addEventListener('click', () => {
+            state.visual.pickedColors = state.visual.pickedColors.filter((x) => x.id !== c.id);
+            renderPickedColorsUI();
+            updateTelemetryUI();
+            renderCurrentPage();
+          });
+          els.pickedColorsList.appendChild(chip);
+        });
+      }
+
+      function renderMaskListUI() {
+        els.maskList.innerHTML = '';
+        if (state.visual.masks.length === 0) {
+          els.maskList.innerHTML = '<span class="text-[11px] text-slate-400 italic">Drag on the preview to mask out footers, stamps, or logos.</span>';
+          return;
+        }
+        state.visual.masks.forEach((m, i) => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-slate-50 border border-slate-200 text-xs';
+          const scopeLabel = m.page === null ? 'All pages' : `Page ${m.page}`;
+          item.innerHTML = `
+            <span class="font-medium text-slate-700">Mask #${i + 1} <span class="text-[11px] text-slate-400">(${scopeLabel})</span></span>
+            <button type="button" class="text-slate-400 hover:text-rose-600 text-xs font-semibold">Remove</button>
+          `;
+          item.querySelector('button').addEventListener('click', () => {
+            state.visual.masks = state.visual.masks.filter((x) => x.id !== m.id);
+            renderMaskListUI();
+            updateTelemetryUI();
+            renderCurrentPage();
+          });
+          els.maskList.appendChild(item);
+        });
+      }
+
+      // =========================================================================
+      // Loading a PDF File (Uploaded or Generated Sample)
+      // =========================================================================
+      async function loadPdfBuffer(uint8Bytes, fileName, autoSwitchVisual = false) {
+        setLoading(true, 'Inspecting PDF structure…');
+        try {
+          state.fileName = fileName;
+          state.originalBytes = new Uint8Array(uint8Bytes);
+          state.currentPage = 1;
+          state.zoom = 1.0;
+
+          // Reset visual state
+          state.visual.lumaEnabled = false;
+          state.visual.pickedColors = [];
+          state.visual.masks = [];
+          setActiveTool(null);
+          els.chkLumaLift.checked = false;
+          renderPickedColorsUI();
+          renderMaskListUI();
+
+          // Analyze structure
+          state.analysis = await analyzePdfStructure(state.originalBytes);
+          renderAnalysisUI();
+
+          // Load original into PDF.js
+          state.origPdfJs = await loadPdfJsDoc(state.originalBytes);
+          state.numPages = state.origPdfJs.numPages;
+
+          // Update file header
+          els.fileNameLabel.textContent = fileName;
+          els.fileMetaLabel.textContent = `${state.numPages} page${state.numPages > 1 ? 's' : ''} · ${formatBytes(state.originalBytes.length)}`;
+
+          // Switch UI to active workspace
+          els.emptyState.classList.add('hidden');
+          els.editorWorkspace.classList.remove('hidden');
+          els.btnDownload.disabled = false;
+
+          // Automatically run initial structural pass
+          await applyStructuralPass(true);
+
+          if (autoSwitchVisual) {
+            switchTab('visual');
+          } else {
+            switchTab('structural');
+          }
+
+          showToast(`Loaded "${fileName}" (${state.numPages} pages)`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Could not open PDF. It may be corrupted or strongly encrypted.', 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      async function applyStructuralPass(silent = false) {
+        if (!state.originalBytes) return;
+        setLoading(true, 'Applying lossless structural removal…');
+        try {
+          const { bytes, stats } = await runStructuralRemoval(state.originalBytes);
+          state.cleanedBytes = bytes;
+          state.lastStats = stats;
+          state.cleanPdfJs = await loadPdfJsDoc(state.cleanedBytes);
+          updateTelemetryUI();
+          await renderCurrentPage();
+          if (!silent) {
+            showToast('Structural watermark removal updated!', 'success');
+          }
+        } catch (err) {
+          console.error(err);
+          showToast('Error modifying PDF structure: ' + err.message, 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      // =========================================================================
+      // Exporting Final Cleaned PDF
+      // =========================================================================
+      async function downloadCleanedPdf() {
+        if (!state.cleanedBytes) return;
+
+        const baseName = state.fileName.replace(/\.pdf$/i, '') + '_cleaned.pdf';
+
+        // If no visual filters/masks are active, download the 100% lossless structural PDF!
+        if (!hasActiveVisualFilters()) {
+          triggerDownload(state.cleanedBytes, baseName);
+          showToast(`Downloaded lossless PDF (${formatBytes(state.cleanedBytes.length)})`, 'success');
+          return;
+        }
+
+        // Otherwise, rasterize cleaned pages at chosen DPI with visual filters & masks baked in
+        setLoading(true, 'Rendering cleaned pages for export…');
+        try {
+          const { PDFDocument } = PDFLib;
+          const outDoc = await PDFDocument.create();
+          const scale = parseFloat(els.selectDpi.value) || 2.0;
+
+          const offCanvas = document.createElement('canvas');
+          const offCtx = offCanvas.getContext('2d', { willReadFrequently: true });
+
+          for (let p = 1; p <= state.numPages; p++) {
+            setLoading(true, `Cleaning & exporting page ${p} of ${state.numPages}…`);
+            const page = await state.cleanPdfJs.getPage(p);
+            const origVp = page.getViewport({ scale: 1.0 });
+            const renderVp = page.getViewport({ scale });
+
+            offCanvas.width = Math.floor(renderVp.width);
+            offCanvas.height = Math.floor(renderVp.height);
+            offCtx.fillStyle = '#ffffff';
+            offCtx.fillRect(0, 0, offCanvas.width, offCanvas.height);
+
+            await page.render({ canvasContext: offCtx, viewport: renderVp }).promise;
+            applyVisualCleanupToCanvas(offCtx, offCanvas.width, offCanvas.height, p);
+
+            // Convert to JPEG (high quality) to keep file size reasonable
+            const dataUrl = offCanvas.toDataURL('image/jpeg', 0.92);
+            const jpgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+            const jpgImage = await outDoc.embedJpg(jpgBytes);
+
+            const newPage = outDoc.addPage([origVp.width, origVp.height]);
+            newPage.drawImage(jpgImage, {
+              x: 0,
+              y: 0,
+              width: origVp.width,
+              height: origVp.height
+            });
+          }
+
+          const finalBytes = await outDoc.save();
+          triggerDownload(finalBytes, baseName);
+          showToast(`Exported cleaned PDF (${formatBytes(finalBytes.length)})`, 'success');
+        } catch (err) {
+          console.error(err);
+          showToast('Export failed: ' + err.message, 'error');
+        } finally {
+          setLoading(false);
+        }
+      }
+
+      function triggerDownload(uint8Bytes, filename) {
+        const blob = new Blob([uint8Bytes], { type: 'application/pdf' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+      }
+
+      // =========================================================================
+      // Interactive Tools (Tabs, Split Slider, Eyedropper, Mask Drawing)
+      // =========================================================================
+      function switchTab(tab) {
+        state.activeTab = tab;
+        const isStruct = tab === 'structural';
+        els.panelStructural.classList.toggle('hidden', !isStruct);
+        els.panelVisual.classList.toggle('hidden', isStruct);
+
+        els.tabStructural.className = isStruct
+          ? 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm'
+          : 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+
+        els.tabVisual.className = !isStruct
+          ? 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition bg-white text-indigo-700 shadow-sm'
+          : 'flex items-center justify-center gap-1.5 py-2 px-3 rounded-lg text-xs font-semibold transition text-slate-600 hover:text-slate-900';
+
+        els.modeDescription.textContent = isStruct
+          ? 'Directly removes watermark objects, layers, annotations, and text streams while preserving crisp vector text.'
+          : 'Erases baked-in or scanned watermarks using brightness thresholds, eyedropper color picking, and region masks.';
+
+        if (isStruct) setActiveTool(null);
+        drawOverlayMasks();
+      }
+
+      function setActiveTool(tool) {
+        state.visual.activeTool = tool;
+        els.canvasOverlay.classList.remove('pointer-events-none', 'cursor-eyedropper', 'cursor-mask');
+        els.btnEyedropper.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+        els.btnDrawMask.classList.remove('bg-indigo-600', 'text-white', 'border-indigo-600');
+
+        if (!tool) {
+          els.canvasOverlay.classList.add('pointer-events-none');
+          els.toolBanner.classList.add('hidden');
+        } else if (tool === 'eyedropper') {
+          els.canvasOverlay.classList.add('cursor-eyedropper');
+          els.btnEyedropper.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+          els.toolBannerText.textContent = 'Eyedropper active: Click directly on any colored watermark on the page to erase it.';
+          els.toolBanner.classList.remove('hidden');
+        } else if (tool === 'mask') {
+          els.canvasOverlay.classList.add('cursor-mask');
+          els.btnDrawMask.classList.add('bg-indigo-600', 'text-white', 'border-indigo-600');
+          els.toolBannerText.textContent = 'Mask tool active: Click and drag a rectangle over any stamp, logo, or footer to white it out.';
+          els.toolBanner.classList.remove('hidden');
+        }
+      }
+
+      // Split Slider Dragging
+      function startSplitDrag(e) {
+        e.preventDefault();
+        state.isDraggingSplit = true;
+      }
+      function moveSplitDrag(clientX) {
+        if (!state.isDraggingSplit) return;
+        const rect = els.compareWrapper.getBoundingClientRect();
+        const pct = Math.max(2, Math.min(98, ((clientX - rect.left) / rect.width) * 100));
+        state.splitPercent = pct;
+        updateCompareView();
+      }
+      function endSplitDrag() {
+        state.isDraggingSplit = false;
+      }
+
+      els.compareDivider.addEventListener('mousedown', startSplitDrag);
+      els.compareDivider.addEventListener('touchstart', (e) => {
+        startSplitDrag(e);
+      }, { passive: false });
+      window.addEventListener('mousemove', (e) => moveSplitDrag(e.clientX));
+      window.addEventListener('touchmove', (e) => {
+        if (state.isDraggingSplit && e.touches[0]) moveSplitDrag(e.touches[0].clientX);
+      }, { passive: true });
+      window.addEventListener('mouseup', endSplitDrag);
+      window.addEventListener('touchend', endSplitDrag);
+
+      // Overlay Canvas Mouse Interaction (Eyedropper + Mask Drawing)
+      function getNormalizedPos(e) {
+        const rect = els.canvasOverlay.getBoundingClientRect();
+        const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        return {
+          x: Math.max(0, Math.min(1, (clientX - rect.left) / rect.width)),
+          y: Math.max(0, Math.min(1, (clientY - rect.top) / rect.height))
+        };
+      }
+
+      els.canvasOverlay.addEventListener('mousedown', (e) => {
+        const pos = getNormalizedPos(e);
+        if (state.visual.activeTool === 'eyedropper') {
+          const px = Math.floor(pos.x * els.canvasBefore.width);
+          const py = Math.floor(pos.y * els.canvasBefore.height);
+          const ctx = els.canvasBefore.getContext('2d', { willReadFrequently: true });
+          const pixel = ctx.getImageData(px, py, 1, 1).data;
+          const hex = rgbToHex(pixel[0], pixel[1], pixel[2]);
+
+          if (pixel[0] > 248 && pixel[1] > 248 && pixel[2] > 248) {
+            showToast('Clicked pure white background — click directly on the watermark ink.', 'warning');
+            return;
+          }
+
+          state.visual.pickedColors.push({
+            id: Date.now() + Math.random(),
+            r: pixel[0],
+            g: pixel[1],
+            b: pixel[2],
+            hex
+          });
+          renderPickedColorsUI();
+          updateTelemetryUI();
+          renderCurrentPage();
+          showToast(`Removing color ${hex}`, 'success');
+        } else if (state.visual.activeTool === 'mask') {
+          state.isDrawingMask = true;
+          state.maskStart = pos;
+          state.maskCurrent = pos;
+          drawOverlayMasks();
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (!state.isDrawingMask) return;
+        state.maskCurrent = getNormalizedPos(e);
+        drawOverlayMasks();
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!state.isDrawingMask) return;
+        state.isDrawingMask = false;
+        const x = Math.min(state.maskStart.x, state.maskCurrent.x);
+        const y = Math.min(state.maskStart.y, state.maskCurrent.y);
+        const w = Math.abs(state.maskCurrent.x - state.maskStart.x);
+        const h = Math.abs(state.maskCurrent.y - state.maskStart.y);
+        if (w > 0.01 && h > 0.01) {
+          const scopeEl = document.querySelector('input[name="mask-scope"]:checked');
+          const scope = scopeEl ? scopeEl.value : 'all';
+          state.visual.masks.push({
+            id: Date.now() + Math.random(),
+            x, y, w, h,
+            page: scope === 'all' ? null : state.currentPage
+          });
+          renderMaskListUI();
+          updateTelemetryUI();
+          renderCurrentPage();
+          showToast(`Added whiteout mask (${scope === 'all' ? 'all pages' : 'page ' + state.currentPage})`, 'success');
+        } else {
+          drawOverlayMasks();
+        }
+      });
+
+      // =========================================================================
+      // Sample Watermarked PDF Generators (Built Live in Browser)
+      // =========================================================================
+      async function generateSampleVectorPdf() {
+        const { PDFDocument, StandardFonts, rgb, degrees, PDFName } = PDFLib;
+        const doc = await PDFDocument.create();
+        const fontBold = await doc.embedFont(StandardFonts.HelveticaBold);
+        const fontReg = await doc.embedFont(StandardFonts.Helvetica);
+
+        const sections = [
+          {
+            title: 'Quarterly Environmental & Lab Report — Q4',
+            body: [
+              '1. Executive Overview',
+              'This sample document demonstrates lossless structural watermark removal. Notice that',
+              'every page contains a diagonal "CONFIDENTIAL - DRAFT" watermark drawn in the',
+              'content stream, plus a corner watermark stamp annotation and footer text.',
+              '',
+              '2. Key Measurements & Observations',
+              '• Average dissolved oxygen across 14 sampling stations measured 8.4 mg/L.',
+              '• Water clarity improved by 18.2% compared to the prior baseline period.',
+              '• All vector text remains crisp, searchable, and selectable after removal.'
+            ]
+          },
+          {
+            title: 'Section 2: Methodology & Calibration Protocol',
+            body: [
+              'Standardized spectrophotometric assays were performed in triplicate at 22.0 °C.',
+              'Reagent blanks were zeroed prior to each 20-sample batch to prevent baseline drift.',
+              '',
+              'Calibration Summary:',
+              '• Standard Curve R² = 0.9984 across 0.0 to 10.0 ppm range.',
+              '• Control check recoveries stayed within 97.5% – 102.1% of target values.',
+              '• Repeatability relative standard deviation remained below 1.8%.'
+            ]
+          },
+          {
+            title: 'Section 3: Conclusions & Recommendations',
+            body: [
+              'Based on the multi-site dataset, current filtration protocols meet all target',
+              'thresholds for the upcoming operational cycle. Recommended next steps:',
+              '',
+              '1. Maintain bi-weekly automated sensor calibration checks.',
+              '2. Archive raw telemetry logs alongside verified summary tables.',
+              '3. Distribute the cleaned final PDF without draft watermarks.'
+            ]
+          }
+        ];
+
+        for (let i = 0; i < sections.length; i++) {
+          const page = doc.addPage([612, 792]);
+          const sec = sections[i];
+
+          // Header accent bar
+          page.drawRectangle({ x: 50, y: 720, width: 512, height: 3, color: rgb(0.24, 0.28, 0.72) });
+          page.drawText(sec.title, { x: 50, y: 734, size: 17, font: fontBold, color: rgb(0.08, 0.12, 0.22) });
+
+          let y = 680;
+          for (const line of sec.body) {
+            if (line) {
+              const isSub = /^[1-3]\.\s|Summary:/.test(line);
+              page.drawText(line, {
+                x: 50,
+                y,
+                size: isSub ? 12 : 11,
+                font: isSub ? fontBold : fontReg,
+                color: rgb(0.15, 0.18, 0.25)
+              });
+            }
+            y -= 22;
+          }
+
+          // Clean page number
+          page.drawText(`Page ${i + 1} of ${sections.length}`, {
+            x: 500, y: 36, size: 9, font: fontReg, color: rgb(0.45, 0.48, 0.55)
+          });
+
+          // WATERMARK 1: Diagonal semi-transparent rotated text
+          page.drawText('CONFIDENTIAL - DRAFT', {
+            x: 105,
+            y: 230,
+            size: 46,
+            font: fontBold,
+            color: rgb(0.82, 0.22, 0.22),
+            opacity: 0.28,
+            rotate: degrees(42)
+          });
+
+          // WATERMARK 2: Second diagonal sub-line
+          page.drawText('DO NOT DISTRIBUTE', {
+            x: 175,
+            y: 195,
+            size: 24,
+            font: fontBold,
+            color: rgb(0.55, 0.55, 0.6),
+            opacity: 0.35,
+            rotate: degrees(42)
+          });
+
+          // WATERMARK 3: Corner stamp annotation
+          const annotRef = doc.context.register(
+            doc.context.obj({
+              Type: PDFName.of('Annot'),
+              Subtype: PDFName.of('Stamp'),
+              Rect: [420, 740, 560, 770],
+              Contents: PDFLib.PDFString.of('DRAFT STAMP')
+            })
+          );
+          page.node.set(PDFName.of('Annots'), doc.context.obj([annotRef]));
+        }
+
+        return await doc.save();
+      }
+
+      async function generateSampleRasterPdf() {
+        const { PDFDocument } = PDFLib;
+        const doc = await PDFDocument.create();
+        const canvas = document.createElement('canvas');
+        canvas.width = 1020;
+        canvas.height = 1320;
+        const ctx = canvas.getContext('2d');
+
+        const pageTitles = [
+          'Biology Lab Worksheet — Cellular Respiration',
+          'Part 2: Data Table & Analysis Questions'
+        ];
+
+        for (let p = 0; p < 2; p++) {
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+          // Baked-in light gray diagonal watermark (behind text)
+          ctx.save();
+          ctx.translate(510, 660);
+          ctx.rotate(-0.65);
+          ctx.font = 'bold 115px Inter, sans-serif';
+          ctx.fillStyle = 'rgb(218, 222, 228)';
+          ctx.textAlign = 'center';
+          ctx.fillText('SAMPLE COPY', 0, 20);
+          ctx.restore();
+
+          // Document content (dark crisp text)
+          ctx.fillStyle = '#111827';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.fillText(pageTitles[p], 80, 120);
+
+          ctx.strokeStyle = '#334155';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(80, 145);
+          ctx.lineTo(940, 145);
+          ctx.stroke();
+
+          ctx.font = '24px Inter, sans-serif';
+          ctx.fillStyle = '#1e293b';
+          const lines = p === 0
+            ? [
+                'Name: ________________________   Date: ____________',
+                '',
+                '1. Compare the rate of oxygen consumption in germinating peas',
+                '   at 10 °C versus 25 °C using the respirometer readings below.',
+                '',
+                '2. Why are KOH pellets placed at the bottom of each vial?',
+                '   Explain how CO2 removal affects total gas volume.',
+                '',
+                '3. Plot cumulative O2 consumption (mL) against time (minutes)',
+                '   and determine the slope for each experimental condition.'
+              ]
+            : [
+                'Experimental Observations:',
+                '',
+                '• Germinating Peas (25 °C): 0.42 mL O2 / 10 min',
+                '• Germinating Peas (10 °C): 0.19 mL O2 / 10 min',
+                '• Dry Peas + Glass Beads:   0.02 mL O2 / 10 min',
+                '',
+                '4. Use the Visual Cleanup tab to:',
+                '   - Turn on "Light Watermark Eraser" to clear SAMPLE COPY',
+                '   - Use "Pick on Page" eyedropper to erase the red stamp',
+                '   - Use "Draw Mask" to white out the bottom-right footer.'
+              ];
+
+          let y = 220;
+          for (const line of lines) {
+            ctx.fillText(line, 80, y);
+            y += 48;
+          }
+
+          // Baked-in Red Stamp
+          ctx.save();
+          ctx.translate(760, 290);
+          ctx.rotate(0.18);
+          ctx.strokeStyle = 'rgb(220, 68, 68)';
+          ctx.lineWidth = 6;
+          ctx.strokeRect(-115, -36, 230, 72);
+          ctx.fillStyle = 'rgb(220, 68, 68)';
+          ctx.font = 'bold 34px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('PREVIEW', 0, 12);
+          ctx.restore();
+
+          // Baked-in Scanner Footer (bottom right)
+          ctx.fillStyle = '#475569';
+          ctx.font = 'italic 22px Inter, sans-serif';
+          ctx.fillText('Scanned with DemoCam Scanner', 620, 1265);
+
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.92);
+          const jpgBytes = await fetch(dataUrl).then((r) => r.arrayBuffer());
+          const img = await doc.embedJpg(jpgBytes);
+          const page = doc.addPage([612, 792]);
+          page.drawImage(img, { x: 0, y: 0, width: 612, height: 792 });
+        }
+
+        return await doc.save();
+      }
+
+      // =========================================================================
+      // Event Bindings
+      // =========================================================================
+      function handleFileUpload(file) {
+        if (!file) return;
+        if (file.type && file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+          showToast('Please select a valid PDF file.', 'warning');
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = async (ev) => {
+          const bytes = new Uint8Array(ev.target.result);
+          await loadPdfBuffer(bytes, file.name, false);
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      els.btnChooseFile.addEventListener('click', (e) => {
+        e.stopPropagation();
+        els.fileInput.click();
+      });
+      els.btnUploadTop.addEventListener('click', () => els.fileInput.click());
+      els.dropzone.addEventListener('click', () => els.fileInput.click());
+
+      els.fileInput.addEventListener('change', (e) => {
+        if (e.target.files && e.target.files[0]) {
+          handleFileUpload(e.target.files[0]);
+          e.target.value = '';
+        }
+      });
+
+      // Drag & Drop
+      ['dragenter', 'dragover'].forEach((evt) => {
+        els.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.add('drop-active');
+        });
+      });
+      ['dragleave', 'drop'].forEach((evt) => {
+        els.dropzone.addEventListener(evt, (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+          els.dropzone.classList.remove('drop-active');
+        });
+      });
+      els.dropzone.addEventListener('drop', (e) => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) handleFileUpload(file);
+      });
+
+      // Sample Buttons
+      els.btnSampleVector.addEventListener('click', async () => {
+        setLoading(true, 'Generating sample watermarked PDF…');
+        const bytes = await generateSampleVectorPdf();
+        await loadPdfBuffer(bytes, 'Quarterly_Report_Watermarked.pdf', false);
+      });
+      els.btnSampleRaster.addEventListener('click', async () => {
+        setLoading(true, 'Generating sample scanned PDF…');
+        const bytes = await generateSampleRasterPdf();
+        await loadPdfBuffer(bytes, 'Biology_Worksheet_Scanned.pdf', true);
+      });
+
+      // Close file
+      els.btnCloseFile.addEventListener('click', () => {
+        state.originalBytes = null;
+        state.cleanedBytes = null;
+        state.origPdfJs = null;
+        state.cleanPdfJs = null;
+        els.editorWorkspace.classList.add('hidden');
+        els.emptyState.classList.remove('hidden');
+        els.btnDownload.disabled = true;
+        setActiveTool(null);
+      });
+
+      // Download
+      els.btnDownload.addEventListener('click', downloadCleanedPdf);
+
+      // Tabs
+      els.tabStructural.addEventListener('click', () => switchTab('structural'));
+      els.tabVisual.addEventListener('click', () => switchTab('visual'));
+
+      // Structural Apply & Smart Preset
+      els.btnApplyStructural.addEventListener('click', () => applyStructuralPass(false));
+      els.btnSmartPreset.addEventListener('click', () => {
+        els.chkAnnotations.checked = true;
+        els.chkOcg.checked = true;
+        els.chkRotated.checked = true;
+        els.chkTransparent.checked = state.analysis.transparentCount > 0;
+        els.chkLightGrayText.checked = false;
+        state.analysis.xobjects.forEach((xo) => { xo.remove = xo.suspicious; });
+        renderAnalysisUI();
+        applyStructuralPass(false);
+      });
+
+      // Visual Controls
+      els.chkLumaLift.addEventListener('change', () => {
+        state.visual.lumaEnabled = els.chkLumaLift.checked;
+        updateTelemetryUI();
+        renderCurrentPage();
+      });
+      els.rangeLumaThreshold.addEventListener('input', () => {
+        state.visual.lumaThreshold = parseInt(els.rangeLumaThreshold.value, 10);
+        els.valLumaThreshold.textContent = String(state.visual.lumaThreshold);
+        if (!els.chkLumaLift.checked) {
+          els.chkLumaLift.checked = true;
+          state.visual.lumaEnabled = true;
+        }
+        updateTelemetryUI();
+        renderCurrentPage();
+      });
+      els.chkPreserveColor.addEventListener('change', () => {
+        state.visual.preserveColor = els.chkPreserveColor.checked;
+        renderCurrentPage();
+      });
+      els.rangeColorTolerance.addEventListener('input', () => {
+        state.visual.colorTolerance = parseInt(els.rangeColorTolerance.value, 10);
+        els.valColorTolerance.textContent = String(state.visual.colorTolerance);
+        if (state.visual.pickedColors.length > 0) renderCurrentPage();
+      });
+
+      els.btnEyedropper.addEventListener('click', () => {
+        setActiveTool(state.visual.activeTool === 'eyedropper' ? null : 'eyedropper');
+      });
+      els.btnDrawMask.addEventListener('click', () => {
+        setActiveTool(state.visual.activeTool === 'mask' ? null : 'mask');
+      });
+      els.btnCancelTool.addEventListener('click', () => setActiveTool(null));
+
+      els.btnResetVisual.addEventListener('click', () => {
+        state.visual.lumaEnabled = false;
+        state.visual.lumaThreshold = 205;
+        state.visual.preserveColor = true;
+        state.visual.pickedColors = [];
+        state.visual.masks = [];
+        els.chkLumaLift.checked = false;
+        els.rangeLumaThreshold.value = '205';
+        els.valLumaThreshold.textContent = '205';
+        els.chkPreserveColor.checked = true;
+        setActiveTool(null);
+        renderPickedColorsUI();
+        renderMaskListUI();
+        updateTelemetryUI();
+        renderCurrentPage();
+        showToast('Visual filters & masks reset.', 'info');
+      });
+
+      // Preview Controls
+      els.btnPrevPage.addEventListener('click', () => {
+        if (state.currentPage > 1) {
+          state.currentPage--;
+          renderCurrentPage();
+        }
+      });
+      els.btnNextPage.addEventListener('click', () => {
+        if (state.currentPage < state.numPages) {
+          state.currentPage++;
+          renderCurrentPage();
+        }
+      });
+      els.viewSplit.addEventListener('click', () => { state.viewMode = 'split'; updateCompareView(); });
+      els.viewAfter.addEventListener('click', () => { state.viewMode = 'after'; updateCompareView(); });
+      els.viewBefore.addEventListener('click', () => { state.viewMode = 'before'; updateCompareView(); });
+
+      els.btnZoomIn.addEventListener('click', () => {
+        state.zoom = Math.min(2.5, +(state.zoom + 0.2).toFixed(2));
+        renderCurrentPage();
+      });
+      els.btnZoomOut.addEventListener('click', () => {
+        state.zoom = Math.max(0.5, +(state.zoom - 0.2).toFixed(2));
+        renderCurrentPage();
+      });
+
+      // Initialize Lucide icons
+      if (window.lucide) {
+        lucide.createIcons();
+      }
+    })();
+  </script>
+</body>
+</html>
